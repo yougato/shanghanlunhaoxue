@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>伤寒论 · 六经病程学习程序</title>
+<meta name="description" content="以六经病程（太阳→阳明→少阳→太阴→少阴→厥阴）为主线，学习《伤寒论》条文、方剂与证候推演。">
+<style>
+:root{
+  --paper:#f2ead9; --paper2:#fbf6ea; --paper3:#e8dcc4;
+  --ink:#231d16; --ink2:#4a4034; --ink3:#7d7060; --ink4:#a3937c;
+  --line:#d5c7ab; --line2:#c4b394;
+  --cinnabar:#9c2a22; --cinnabar2:#c4443a; --seal:#8f231c;
+  --gold:#b08432; --jade:#2f7d72;
+  --shadow:0 1px 2px rgba(60,45,25,.10), 0 6px 22px rgba(60,45,25,.09);
+  --shadow-lg:0 2px 6px rgba(60,45,25,.10), 0 18px 48px rgba(60,45,25,.14);
+  --serif:"Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  --r:14px; --r-sm:9px;
+  --tex:radial-gradient(circle at 18% 12%, rgba(255,255,255,.5), transparent 42%),
+       radial-gradient(circle at 84% 78%, rgba(190,165,120,.16), transparent 46%);
+}
+[data-theme="night"]{
+  --paper:#16130f; --paper2:#1e1a15; --paper3:#262019;
+  --ink:#ece2cf; --ink2:#c8bba3; --ink3:#9a8e79; --ink4:#6f6656;
+  --line:#332c22; --line2:#443b2e;
+  --cinnabar:#e0705f; --cinnabar2:#ef8878; --seal:#d4614f;
+  --gold:#d9ae5c; --jade:#5fbfae;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 22px rgba(0,0,0,.34);
+  --shadow-lg:0 2px 6px rgba(0,0,0,.45), 0 18px 48px rgba(0,0,0,.5);
+  --tex:radial-gradient(circle at 18% 12%, rgba(255,240,210,.05), transparent 42%),
+       radial-gradient(circle at 84% 78%, rgba(120,95,55,.09), transparent 46%);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper); background-image:var(--tex);
+  color:var(--ink); font-family:var(--sans); font-size:15px; line-height:1.72;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
+}
+.wrap{position:relative;z-index:1}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer;border:0;background:none}
+a{color:var(--cinnabar);text-decoration:none}
+h1,h2,h3,h4{font-family:var(--serif);font-weight:600;margin:0;letter-spacing:.02em}
+
+/* ── header ───────────────────────────── */
+.top{
+  position:sticky; top:0; z-index:60;
+  background:color-mix(in srgb, var(--paper) 86%, transparent);
+  backdrop-filter:blur(14px) saturate(1.4);
+  border-bottom:1px solid var(--line);
+}
+.top-in{max-width:1560px;margin:0 auto;padding:0 22px;height:66px;display:flex;align-items:center;gap:22px}
+.brand{display:flex;align-items:center;gap:11px;cursor:pointer;flex:none}
+.seal{
+  width:38px;height:38px;border-radius:6px;flex:none;
+  background:linear-gradient(150deg,var(--seal),#6f1a14);
+  color:#fdf6e8;display:grid;place-items:center;font-family:var(--serif);
+  font-size:15px;line-height:1.06;letter-spacing:0;white-space:nowrap;
+  box-shadow:0 2px 8px rgba(120,30,20,.35);
+  border:1px solid rgba(255,255,255,.22);
+}
+.brand b{font-family:var(--serif);font-size:17px;letter-spacing:.06em;display:block;line-height:1.25}
+.brand span{font-size:11.5px;color:var(--ink3);letter-spacing:.16em}
+nav.tabs{display:flex;gap:2px;margin-left:6px;flex-wrap:wrap}
+nav.tabs button{
+  padding:7px 15px;border-radius:8px;font-size:14px;color:var(--ink2);
+  letter-spacing:.08em;transition:.18s;white-space:nowrap;
+}
+nav.tabs button:hover{background:var(--paper3);color:var(--ink)}
+nav.tabs button.on{background:var(--ink);color:var(--paper2);font-weight:500}
+.spacer{flex:1}
+.tbtn{
+  display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:9px;
+  border:1px solid var(--line2);font-size:13px;color:var(--ink2);background:var(--paper2);transition:.18s;
+}
+.tbtn:hover{border-color:var(--ink3);color:var(--ink);box-shadow:var(--shadow)}
+.prog{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--ink3)}
+.ring{width:34px;height:34px;flex:none}
+.ring circle{fill:none;stroke-width:3.5}
+.ring .bg{stroke:var(--line2)}
+.ring .fg{stroke:var(--cinnabar);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dasharray .5s}
+
+/* ── layout ───────────────────────────── */
+main{max-width:1560px;margin:0 auto;padding:26px 22px 80px}
+.view{display:none;animation:fade .34s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.card{background:var(--paper2);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.sec-h{display:flex;align-items:baseline;gap:12px;margin:0 0 14px}
+.sec-h h3{font-size:19px}
+.sec-h .hint{font-size:12.5px;color:var(--ink3);letter-spacing:.04em}
+.rule{height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin:26px 0}
+
+/* ── 病程图谱 ─────────────────────────── */
+.map-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px;margin-bottom:8px}
+.map-head h2{font-size:27px;letter-spacing:.04em}
+.map-head p{margin:0;color:var(--ink3);font-size:13.5px;max-width:620px}
+.map-tools{display:flex;gap:8px;align-items:center;margin-left:auto}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden;background:var(--paper2)}
+.seg button{padding:6px 14px;font-size:13px;color:var(--ink3)}
+.seg button.on{background:var(--ink);color:var(--paper2)}
+.map-svg{width:100%;display:block;border-radius:var(--r);background:var(--paper2)}
+.map-svg .node rect{transition:.2s}
+.map-svg .node{cursor:pointer}
+.map-svg .node:hover .box{filter:drop-shadow(0 6px 16px rgba(60,45,25,.20))}
+.map-svg text{font-family:var(--serif)}
+.map-legend{display:flex;flex-wrap:wrap;gap:20px;margin-top:16px;font-size:12.5px;color:var(--ink3)}
+.lg{display:inline-flex;align-items:center;gap:7px}
+.lg i{width:22px;height:3px;border-radius:2px;display:inline-block}
+.lg .dot{width:11px;height:11px;border-radius:50%}
+
+/* ── 六经详情 ─────────────────────────── */
+.jing-wrap{display:grid;grid-template-columns:238px minmax(0,1fr) 350px;gap:20px;align-items:start}
+@media (max-width:1280px){ .jing-wrap{grid-template-columns:216px minmax(0,1fr)} .side-infer{grid-column:1/-1} }
+@media (max-width:900px){ .jing-wrap{grid-template-columns:1fr} }
+.rail{position:sticky;top:86px;display:flex;flex-direction:column;gap:9px}
+.rail-item{
+  display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;
+  border:1px solid transparent;cursor:pointer;transition:.18s;text-align:left;width:100%;
+}
+.rail-item:hover{background:var(--paper2);border-color:var(--line)}
+.rail-item.on{background:var(--paper2);border-color:var(--line2);box-shadow:var(--shadow)}
+.rail-item .idx{
+  width:29px;height:29px;border-radius:9px;flex:none;display:grid;place-items:center;
+  font-family:var(--serif);font-size:14px;color:#fff;font-weight:600;
+}
+.rail-item .nm{font-family:var(--serif);font-size:15.5px;letter-spacing:.06em;display:block;line-height:1.35}
+.rail-item .lay{font-size:11px;color:var(--ink3);letter-spacing:.1em}
+.rail-item .arrow{color:var(--ink4);font-size:12px}
+.rail-title{font-size:11.5px;letter-spacing:.22em;color:var(--ink4);margin:4px 2px 2px}
+
+/* 主面板 */
+.jing-hero{
+  border-radius:var(--r);padding:24px 26px;margin-bottom:18px;position:relative;overflow:hidden;
+  border:1px solid var(--line);background:var(--paper2);
+}
+.jing-hero::before{content:"";position:absolute;inset:0;opacity:.09;background:var(--jc,var(--jade))}
+.jing-hero::after{
+  content:"";position:absolute;right:-40px;top:-40px;width:210px;height:210px;border-radius:50%;
+  border:1px solid var(--jc,var(--jade));opacity:.2;
+}
+.jing-hero .inner{position:relative}
+.jing-hero .eyebrow{font-size:11.5px;letter-spacing:.26em;color:var(--jc,var(--jade));margin-bottom:7px}
+.jing-hero h2{font-size:34px;letter-spacing:.12em;margin-bottom:2px}
+.jing-hero .en{font-family:var(--serif);font-size:13px;color:var(--ink3);letter-spacing:.14em;margin-bottom:13px}
+.jing-hero .summ{font-family:var(--serif);font-size:16.5px;line-height:1.85;max-width:720px;color:var(--ink)}
+.jing-hero .tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+.tag{font-size:12px;padding:3px 11px;border-radius:20px;border:1px solid var(--line2);color:var(--ink2);background:var(--paper)}
+.tag.fill{background:var(--jc,var(--jade));color:#fff;border-color:transparent}
+
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px}
+.panel{padding:19px 21px}
+.panel h4{font-size:15.5px;margin-bottom:11px;display:flex;align-items:center;gap:8px}
+.panel h4::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--jc,var(--cinnabar))}
+.panel p{margin:0 0 10px;font-size:14px;line-height:1.82;color:var(--ink2)}
+.panel ul{margin:0;padding-left:19px;font-size:13.5px;line-height:1.95;color:var(--ink2)}
+.panel ul li::marker{color:var(--ink4)}
+.kv{display:flex;gap:9px;font-size:13.5px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border-bottom:0}
+.kv b{flex:none;width:78px;color:var(--ink3);font-weight:500;font-size:12.5px;letter-spacing:.08em}
+.kv span{color:var(--ink2)}
+
+/* 条文卡 */
+.cl{
+  border:1px solid var(--line);border-radius:12px;background:var(--paper2);
+  margin-bottom:13px;overflow:hidden;transition:.2s;
+}
+.cl:hover{border-color:var(--line2)}
+.cl.done{border-left:3px solid var(--cinnabar)}
+.cl-h{display:flex;align-items:center;gap:11px;padding:12px 16px;cursor:pointer;user-select:none}
+.cl-n{
+  font-family:var(--serif);font-size:12.5px;color:var(--ink3);flex:none;
+  border:1px solid var(--line2);border-radius:7px;padding:2px 8px;letter-spacing:.04em;
+}
+.cl.done .cl-n{background:var(--cinnabar);color:#fff;border-color:transparent}
+.cl-txt{flex:1;font-family:var(--serif);font-size:15px;line-height:1.72;min-width:0}
+.cl-arrow{color:var(--ink4);font-size:11px;transition:.25s;flex:none}
+.cl.open .cl-arrow{transform:rotate(90deg)}
+.cl-b{display:none;padding:0 16px 16px;border-top:1px dashed var(--line)}
+.cl.open .cl-b{display:block;animation:fade .28s}
+.plain{font-family:var(--serif);font-size:15px;line-height:1.95;color:var(--ink2);margin:14px 0 12px;padding-left:14px;border-left:2px solid var(--jc,var(--line2))}
+.sub{font-size:13.5px;line-height:1.85;color:var(--ink2);margin:9px 0}
+.sub b{color:var(--jc,var(--cinnabar));font-weight:600;font-size:12.5px;letter-spacing:.1em;display:block;margin-bottom:2px}
+.note{display:flex;gap:9px;font-size:13.5px;line-height:1.85;color:var(--ink2);background:color-mix(in srgb,var(--jc,var(--gold)) 8%, transparent);padding:11px 14px;border-radius:9px;margin-top:10px}
+.note b{color:var(--jc,var(--gold));flex:none;font-size:12px;letter-spacing:.14em;padding-top:2px}
+.cl-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.cl-tags span{font-size:11.5px;padding:2px 9px;border-radius:6px;background:var(--paper3);color:var(--ink3)}
+.cl-actions{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+.mini{font-size:12px;padding:4px 11px;border:1px solid var(--line2);border-radius:7px;color:var(--ink3);transition:.16s}
+.mini:hover{border-color:var(--jc,var(--cinnabar));color:var(--jc,var(--cinnabar))}
+.mini.solid{background:var(--jc,var(--cinnabar));color:#fff;border-color:transparent}
+.mini.solid:hover{filter:brightness(1.1)}
+
+/* 方剂卡 */
+.fx{
+  border:1px solid var(--line);border-radius:12px;background:var(--paper2);padding:16px 18px;transition:.2s;
+}
+.fx:hover{box-shadow:var(--shadow);border-color:var(--line2)}
+.fx-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.fx-h b{font-family:var(--serif);font-size:17px;letter-spacing:.06em}
+.fx-h span{font-size:11.5px;color:var(--ink4);border:1px solid var(--line2);border-radius:6px;padding:1px 7px}
+.fx .comp{font-size:13px;color:var(--ink2);line-height:1.9;margin-bottom:9px}
+.fx .comp em{font-style:normal;font-family:var(--serif);color:var(--ink);font-weight:600}
+.fx .comp i{font-style:normal;color:var(--ink4);font-size:12px}
+.fx dl{margin:0;font-size:13px}
+.fx dt{color:var(--ink4);font-size:11.5px;letter-spacing:.14em;margin-top:8px}
+.fx dd{margin:1px 0 0;color:var(--ink2);line-height:1.75}
+
+/* 推演 */
+.infer-box{padding:18px 20px;position:sticky;top:86px;max-height:calc(100vh - 104px);overflow-y:auto;overscroll-behavior:contain}
+.infer-box::-webkit-scrollbar{width:8px}
+.infer-box::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
+.infer-box::-webkit-scrollbar-track{background:transparent}
+.symp-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sym{
+  font-size:12.5px;padding:5px 11px;border-radius:20px;border:1px solid var(--line2);
+  background:var(--paper);color:var(--ink2);transition:.15s;
+}
+.sym:hover{border-color:var(--cinnabar);color:var(--cinnabar)}
+.sym.on{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}
+.sym-c{margin-top:16px}
+.sym-c h5{font-size:11.5px;letter-spacing:.18em;color:var(--ink4);margin:0 0 8px;font-weight:500}
+.res{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+.res-item{border:1px solid var(--line);border-radius:11px;padding:13px 15px;margin-bottom:10px;background:var(--paper)}
+.res-item.top{border-color:var(--jc,var(--cinnabar));background:color-mix(in srgb,var(--jc,var(--cinnabar)) 6%, var(--paper))}
+.res-bar{height:6px;border-radius:3px;background:var(--paper3);overflow:hidden;margin:8px 0 10px}
+.res-bar i{display:block;height:100%;background:var(--jc,var(--cinnabar));border-radius:3px;transition:width .45s cubic-bezier(.4,0,.2,1)}
+.res-item h5{font-family:var(--serif);font-size:16px;margin:0;display:flex;align-items:center;gap:8px}
+.res-item h5 small{font-family:var(--sans);font-size:11px;color:var(--ink3);letter-spacing:.08em;font-weight:400}
+.res-item p{font-size:13px;line-height:1.8;color:var(--ink2);margin:6px 0 0}
+.res-mx{font-size:12.5px;color:var(--ink3);line-height:1.8;background:var(--paper3);border-radius:8px;padding:9px 12px;margin-top:9px}
+.tipline{font-size:12.5px;color:var(--jc,var(--cinnabar));margin-top:9px;display:flex;gap:7px;align-items:flex-start}
+.tipline b{flex:none;font-size:11px;letter-spacing:.12em;padding-top:2px}
+.empty{color:var(--ink4);font-size:13px;text-align:center;padding:26px 10px;line-height:1.9}
+
+/* 检索 */
+.search-bar{display:flex;gap:10px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.search-bar input{
+  flex:1;min-width:240px;padding:11px 16px;border-radius:11px;border:1px solid var(--line2);
+  background:var(--paper2);color:var(--ink);font-family:var(--sans);font-size:14.5px;outline:none;transition:.18s;
+}
+.search-bar input:focus{border-color:var(--cinnabar);box-shadow:0 0 0 3px color-mix(in srgb,var(--cinnabar) 12%, transparent)}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip{font-size:12px;padding:4px 11px;border-radius:16px;border:1px solid var(--line2);color:var(--ink3);background:var(--paper2)}
+.chip.on{background:var(--ink);color:var(--paper2);border-color:transparent}
+.list-cl{border:1px solid var(--line);border-radius:11px;background:var(--paper2);padding:14px 17px;margin-bottom:10px}
+.list-cl .top{position:static;display:flex;gap:11px;align-items:baseline;margin-bottom:5px;flex-wrap:wrap}
+.list-cl .top b{font-family:var(--serif);font-size:13px;color:var(--ink3)}
+.list-cl .top em{font-style:normal;font-size:11.5px;color:var(--ink4);border:1px solid var(--line2);border-radius:6px;padding:1px 7px}
+.list-cl .tx{font-family:var(--serif);font-size:15px;line-height:1.8}
+.list-cl mark{background:color-mix(in srgb,var(--cinnabar) 24%, transparent);color:inherit;border-radius:3px;padding:0 2px}
+.list-cl .has{font-size:11.5px;color:var(--cinnabar);margin-left:auto}
+
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(28,20,10,.52);backdrop-filter:blur(5px);z-index:100;display:none;align-items:center;justify-content:center;padding:24px}
+.mask.on{display:flex}
+.modal{
+  background:var(--paper2);border:1px solid var(--line2);border-radius:18px;box-shadow:var(--shadow-lg);
+  max-width:780px;width:100%;max-height:86vh;overflow:auto;padding:28px 30px;
+  animation:pop .28s cubic-bezier(.2,.9,.3,1.2);
+}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:none}}
+.modal h3{font-size:21px;margin-bottom:4px}
+.modal .x{float:right;font-size:22px;color:var(--ink4);line-height:1;padding:2px 6px;border-radius:7px}
+.modal .x:hover{background:var(--paper3);color:var(--ink)}
+.modal .meta{font-size:12px;color:var(--ink3);letter-spacing:.1em;margin-bottom:18px}
+
+/* 转运表 */
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px}
+.flow-c{border:1px solid var(--line);border-radius:11px;padding:14px 16px;background:var(--paper2)}
+.flow-c .t{font-family:var(--serif);font-size:15px;margin-bottom:5px;display:flex;align-items:center;gap:8px}
+.flow-c .t i{width:8px;height:8px;border-radius:50%;flex:none}
+.flow-c p{font-size:13px;color:var(--ink2);margin:0;line-height:1.75}
+.flow-c .r{margin-top:8px;font-size:11.5px;color:var(--ink4)}
+
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.foot{max-width:1560px;margin:0 auto;padding:26px 22px 46px;border-top:1px solid var(--line);color:var(--ink4);font-size:12px;line-height:1.9}
+.foot b{color:var(--ink3)}
+.warn{
+  display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.8;color:var(--ink3);
+  background:color-mix(in srgb,var(--gold) 12%, transparent);border:1px solid color-mix(in srgb,var(--gold) 35%, transparent);
+  border-radius:10px;padding:11px 14px;margin-top:18px;
+}
+.warn b{color:var(--gold);flex:none;letter-spacing:.1em;font-size:11.5px;padding-top:2px}
+.scroll-x{overflow-x:auto}
+table.tb{width:100%;border-collapse:collapse;font-size:13.5px}
+table.tb th{text-align:left;font-weight:500;color:var(--ink4);font-size:11.5px;letter-spacing:.14em;padding:8px 12px;border-bottom:1px solid var(--line2)}
+table.tb td{padding:9px 12px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
+table.tb tr:hover td{background:var(--paper)}
+.infer-grid{display:grid;grid-template-columns:400px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:1100px){ .infer-grid{grid-template-columns:1fr} }
+@media (max-width:700px){
+  .top-in{height:auto;padding:10px 14px;flex-wrap:wrap;gap:10px}
+  nav.tabs{order:3;width:100%;overflow-x:auto;padding-bottom:2px}
+  .scroll-tip{display:none;font-size:11.5px;color:var(--ink4);text-align:center;letter-spacing:.1em;margin:8px 0 2px}
+  .brand span{display:none}
+  .brand b{font-size:16px}
+  .map-svg{min-width:860px}
+  .scroll-tip{display:block}
+  .map-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .prog span{display:none}
+  main{padding:18px 14px 60px}
+  .jing-hero{padding:19px}
+  .jing-hero h2{font-size:27px}
+  .map-head h2{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="top-in">
+    <div class="brand" id="brand" onclick="go('map')">
+      <div class="seal">伤<br>寒</div>
+      <div><b>伤寒论 · 六经病程</b><span>SHANG HAN LUN · SIX MERIDIAN PATH</span></div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-v="map" class="on">病程图谱</button>
+      <button data-v="jing">六经</button>
+      <button data-v="infer">症状推演</button>
+      <button data-v="fx">方剂</button>
+      <button data-v="cl">条文</button>
+    </nav>
+    <div class="spacer"></div>
+    <div class="prog" title="精读进度">
+      <svg class="ring" viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15"/><circle class="fg" cx="18" cy="18" r="15" id="ringFg"/></svg>
+      <span id="progTxt">0 / 0</span>
+    </div>
+    <button class="tbtn" id="themeBtn" title="切换昼夜">☾ 夜读</button>
+  </div>
+</header>
+<main>
+  <section class="view on" id="v-map"></section>
+  <section class="view" id="v-jing"></section>
+  <section class="view" id="v-infer"></section>
+  <section class="view" id="v-fx"></section>
+  <section class="view" id="v-cl"></section>
+</main>
+<footer class="foot">
+  <b>使用说明</b>　本程序为《伤寒论》学习工具：条文依宋本通行编号（辨太阳病脉证并治上 1–29、中 30–130、下 131–178；阳明 179–262；少阳 263–272；太阴 273–280；少阴 281–325；厥阴 326–381；霍乱 382–391；阴阳易差后劳复 392–398）。白话注解、方剂功用与症状推演为学习辅助性质，<b>不构成诊疗建议，不可据以自行用药</b>。
+</footer>
+</div>
+<div class="mask" id="mask"><div class="modal" id="modal"></div></div>
+<script>
+const D = {"jing":[{"id":"taiyang","inNote":"六经之始。邪由皮毛受邪或从口鼻而入，不从他经传入，故本经无「传入」之径。","brief":["恶寒","头项强痛","脉浮"],"name":"太阳","full":"太阳病","py":"Tài Yáng","layer":"表","color":"#2f7d72","depth":1,"summary":"邪气初犯体表，卫阳被郁，正邪交争于肌表。","mechanism":"风寒之邪侵袭肌表，卫阳被遏、营阴郁滞，腠理开合失常。太阳为三阳之表，是六经病的起点，也是「表证」的归属。","wei":"邪气渐盛 ／ 正气未衰","outline":1,"key":[1,2,3,4,6,7,12,13,16,20,23,25,26,27,29,31,35,38,39,40,43,47,48,53,55,63,68,71,72,91,92,95,96,97,100,101,103,104,105,106,111,124,131,134,142,146,149,152,157,159,172,173],"main":["恶寒","头项强痛","脉浮","发热","汗出或无汗","身痛"],"types":[{"name":"太阳中风（表虚）","sign":"发热、汗出、恶风、脉缓","f":"桂枝汤","fn":"解肌祛风，调和营卫","ref":[2,12,13]},{"name":"太阳伤寒（表实）","sign":"恶寒发热、无汗、身痛、脉浮紧","f":"麻黄汤","fn":"发汗解表，宣肺平喘","ref":[3,35]},{"name":"表寒里热","sign":"无汗、烦躁、脉浮紧","f":"大青龙汤","fn":"发汗解表，兼清郁热","ref":[38,39]},{"name":"表寒里饮","sign":"表证不解＋心下有水气（咳、呕、渴、利、噎、喘）","f":"小青龙汤","fn":"解表化饮，温肺化痰","ref":[40]}],"methods":["解肌祛邪（桂枝汤类）","发汗解表（麻黄汤类）","解表清里（大青龙）","解表化饮（小青龙）","解表攻里（桂枝加大黄、大柴胡）"],"mis":["误下 → 结胸、痞（热入成结胸，寒邪成痞）","误汗 → 亡阳、伤津（汗漏不止、津亏筋挛）","火劫发汗 → 动血、发黄、阴阳两虚","误用辛温 → 温病转风温"],"out":["→ 阳明：汗出不彻、误下、素体阳明旺（转属）","→ 少阳：邪传少阳、越经传（第101、103条）","→ 少阴：阳虚外感、误汗伤阳，直中少阴（第301条）"],"note":"「太阳之为病，脉浮、头项强痛而恶寒」——六经第一提纲，一切太阳条文都在此三条上做加减。","cross":[]},{"id":"shaoyang","brief":["寒热往来","胸胁苦满","口苦"],"name":"少阳","full":"少阳病","py":"Shào Yáng","layer":"半表半里","color":"#b07a2a","depth":2,"summary":"邪居半表半里，枢机不利，胆火内郁。","mechanism":"邪气既不在表、也不在里，居于半表半里。少阳主胆与三焦，胆火内郁则口苦、咽干、目眩；枢机不利则寒热往来、胸胁苦满、默默不欲饮食、心烦喜呕。","wei":"邪气结聚 ／ 正气尚能抗邪","outline":263,"key":[96,97,100,101,103,104,105,263,264,265,266,267,268],"main":["寒热往来","胸胁苦满","口苦","咽干","目眩","心烦喜呕","默默不欲饮食","脉弦"],"types":[{"name":"少阳本证","sign":"往来寒热、胸胁苦满、默默不欲饮食、心烦喜呕","f":"小柴胡汤","fn":"和解少阳，疏利枢机","ref":[96,101]},{"name":"少阳兼阳明里实","sign":"柴胡证＋呕不止、心下急、郁郁微烦","f":"大柴胡汤","fn":"和解少阳，内泻热结","ref":[103]},{"name":"少阳兼阳明燥实","sign":"柴胡证＋潮热","f":"柴胡加芒硝汤","fn":"先解少阳，后清阳明里实","ref":[104]},{"name":"太阳少阳合病","sign":"发热微恶寒、支节烦疼、微呕、心下支结","f":"柴胡桂枝汤","fn":"两解太阳与少阳","ref":[146]}],"methods":["和解枢机（小柴胡汤）","和解兼攻下（大柴胡汤）","两解表里（柴胡桂枝汤）","清热止利（黄芩汤）"],"mis":["不可汗（误汗则谵语、属胃，第265条）","不可吐（吐下则悸而惊，第264条）","不可下（误下则变结胸或泻心汤证，第142、149条）"],"out":["→ 阳明：枢机不利化燥，或误汗伤津，转属阳明（第105、265条）","→ 太阴：误下伤中阳，转入太阴（第103、149条）"],"note":"少阳是「半表半里」的枢纽：往里可入阳明，往外可达太阳，误治则直接损伤中焦。","cross":[96,97,100,101,103,104,105,146,172]},{"id":"yangming","brief":["恶热","日晡潮热","谵语"],"name":"阳明","full":"阳明病","py":"Yáng Míng","layer":"里（胃肠燥热）","color":"#b03a2e","depth":3,"summary":"邪热入里，与胃肠糟粕搏结，燥热炽盛而津液受伤。","mechanism":"阳明主燥金、内寄胃肠。表邪不解入里，或素体阳盛，邪热与胃肠糟粕搏结成「实」；无形之热则弥漫气分。阳明病的一切矛盾，都围绕「热盛」与「津伤」展开。","wei":"邪气极盛 ／ 正气尚强（故可攻下）","outline":180,"key":[179,180,182,185,187,190,194,199,201,203,206,207,208,209,210,212,215,219,220,223,229,236,237,243,247,252,260,262],"main":["身热不恶寒反恶热","汗自出","日晡潮热","谵语","腹满痛拒按","大便硬","口渴","脉洪大或沉实"],"types":[{"name":"阳明经证（无形之热）","sign":"身大热、大汗、大渴、脉洪大","f":"白虎汤","fn":"清热生津","ref":[176,219]},{"name":"阳明腑证（有形之实）","sign":"痞满燥实、潮热谵语、手足漐漐汗出","f":"大承气汤","fn":"峻下热结","ref":[208,212]},{"name":"阳明脾约","sign":"大便难、小便数、趺阳脉浮而涩","f":"麻子仁丸","fn":"润肠通便，缓下热结","ref":[247]},{"name":"阳明湿热发黄","sign":"身黄如橘子色、小便不利、腹微满","f":"茵陈蒿汤","fn":"清热利湿退黄","ref":[236,260]},{"name":"阳明蓄血","sign":"喜忘、大便虽硬反易、其色必黑","f":"抵当汤","fn":"破血逐瘀","ref":[237]}],"methods":["清泄里热（白虎汤）","峻下热结（大承气汤）","缓下（调胃承气、小承气）","润下（麻子仁丸）","清热利湿退黄（茵陈蒿汤）"],"mis":["误汗 → 亡津液，大便更燥（第203条）","误下 → 伤脾阳转太阴（第273、279条）","面赤（阳郁在表）而攻下 → 发热发黄（第206条）"],"out":["→ 太阴：误下伤中阳，或中气素虚，邪从燥热转寒湿（第187、273、278条）","→ 少阴：津液枯竭，燥热深入肾与膀胱（第293、320条）"],"note":"「阳明之为病，胃家实是也」——「实」是全篇的枢纽，热证攻下、寒证温中，误判一字即错满篇。","cross":[26,48,350]},{"id":"taiyin","brief":["腹满而吐","食不下","自利"],"name":"太阴","full":"太阴病","py":"Tài Yīn","layer":"里（脾阳虚）","color":"#8a7038","depth":4,"summary":"脾阳虚弱，寒湿内盛，中焦运化失职。","mechanism":"邪入太阴，或由太阳误下，或素体脾胃阳虚。脾阳不运则腹满、食不下、呕吐；脾不统摄则自利；寒凝气滞则腹痛。与阳明恰好相反——阳明是「实」，太阴是「虚」。","wei":"邪气渐衰 ／ 正气已虚","outline":273,"key":[273,274,275,276,277,278,279,280],"main":["腹满而吐","食不下","自利益甚","时腹自痛","不渴","脉沉缓"],"types":[{"name":"太阴本证（脾阳虚）","sign":"腹满、食不下、自利、时腹自痛、不渴","f":"理中丸","fn":"温中祛寒，益气健脾","ref":[273,277]},{"name":"太阳误下转太阴","sign":"腹满时痛、脉浮缓","f":"桂枝加芍药汤","fn":"温脾缓急止痛","ref":[279]},{"name":"太阴大实痛","sign":"腹满大实痛","f":"桂枝加大黄汤","fn":"温通兼攻","ref":[279]}],"methods":["温中祛寒（理中丸）","温阳救逆（四逆汤类）","温脾缓急（桂枝加芍药汤）"],"mis":["误下 → 必胸下结硬（第273条）","见腹满即攻下 → 中阳更伤，逆流成厥"],"out":["→ 少阴：脾阳日衰，累及肾阳，下利清谷、脉微欲绝（第277、317条）","→ 阳明：脾家实、腐秽当去，或大便转硬转属阳明（第187、278条）"],"note":"太阴只有八条，却句句是枢纽：它一头连着太阳误下，一头通向少阴阳衰。","cross":[92,187]},{"id":"shaoyin","brief":["脉微细","但欲寐","蜷卧"],"name":"少阴","full":"少阴病","py":"Shào Yīn","layer":"里（心肾虚衰）","color":"#3a4f8a","depth":5,"summary":"心肾虚衰，元气不足，或阳衰寒化，或阴虚热化。","mechanism":"少阴为心肾之脏。邪传至此，正气已衰，机能低下，「但欲寐」是生机衰退的总写照。若阳气衰则四逆、下利清谷、脉微欲绝（寒化）；若阴液亏而心火亢则心烦不得卧、口燥咽干（热化）。","wei":"邪气未盛 ／ 正气大衰","outline":281,"key":[281,282,283,285,286,287,293,294,295,296,300,301,302,303,304,305,308,309,311,314,315,316,317,318,319,320,323,324,325],"main":["脉微细","但欲寐","蜷卧","四肢厥冷","下利清谷","小便清白","背恶寒","心烦不得卧"],"types":[{"name":"少阴寒化（阳衰）","sign":"但欲寐、脉微细、下利清谷、手足厥冷","f":"四逆汤","fn":"回阳救逆","ref":[281,317,323]},{"name":"少阴热化（阴虚）","sign":"心中烦、不得卧、口燥咽干","f":"黄连阿胶汤","fn":"滋阴降火，交通心肾","ref":[303]},{"name":"阳虚水泛","sign":"腹痛、小便不利、四肢沉重疼痛、自下利","f":"真武汤","fn":"温阳利水","ref":[316]},{"name":"少阴兼表（直中）","sign":"始得之反发热、脉沉","f":"麻黄细辛附子汤","fn":"助阳解表","ref":[301,302]},{"name":"阳郁四肢厥逆","sign":"四逆而无下利清谷、脉微欲绝","f":"四逆散","fn":"透邪解郁，调和肝脾","ref":[318]}],"methods":["回阳救逆（四逆汤、通脉四逆汤）","温阳利水（真武汤）","助阳解表（麻黄附子细辛汤）","滋阴清热（黄连阿胶汤、猪苓汤）","温经散寒（当归四逆汤、吴茱萸汤）","灸法温补（灸关元、气海）"],"mis":["强发汗 → 动血，「下厥上竭」为难治（第294条）","妄下 → 亡阳（第286条）"],"out":["→ 厥阴：阳衰日甚、厥逆不回，阴阳离决（第317、343、353条）"],"note":"「少阴之为病，脉微细、但欲寐也」——两症定病机；「但欲寐」是全篇的生机之象。","cross":[29,91]},{"id":"jueyin","outNote":"厥阴为六经之末。厥热胜复失衡则厥逆不回、阴阳离决，故本经以「转危为安」为枢。","brief":["消渴","气上撞心","厥热胜复"],"name":"厥阴","full":"厥阴病","py":"Jué Yīn","layer":"里（阴阳错杂）","color":"#6a3f78","depth":6,"summary":"阴阳寒热错杂，上热下寒，为阴尽阳生之枢。","mechanism":"厥阴为阴尽阳生之地。邪至厥阴，往往寒热错杂：上焦有热（消渴、气上撞心、心中疼热），下焦有寒（饥不欲食、食则吐蛔、下利）；治疗必须寒热并调，故主方乌梅丸酸苦辛甘并用。","wei":"邪气未衰 ／ 正气大伤（阴阳离决之地）","outline":326,"key":[326,327,330,331,334,335,336,338,339,340,341,343,345,347,350,351,352,353,354,356,357,359,365,370,371,375,376,377,378,379],"main":["消渴","气上撞心","心中疼热","饥不欲食","食则吐蛔","厥热胜复","下利","手足厥冷"],"types":[{"name":"厥阴提纲证","sign":"消渴、气上撞心、心中疼热、饥不欲食、食则吐蛔","f":"乌梅丸","fn":"寒热并调，辛酸苦甘并用","ref":[326,338]},{"name":"厥热胜复","sign":"先厥后热，或前热后厥，厥深热亦深","f":"","fn":"据厥热日数判断预后","ref":[331,334,335,336,341]},{"name":"血虚寒厥","sign":"手足厥寒、脉细欲绝","f":"当归四逆汤","fn":"养血通脉，温经散寒","ref":[351,352]},{"name":"热利下重","sign":"下利、里急后重、渴欲饮水","f":"白头翁汤","fn":"清热解毒，凉血止利","ref":[371,373]},{"name":"寒热格拒","sign":"食入口即吐、下利","f":"干姜黄芩黄连人参汤","fn":"清上温下，寒热平调","ref":[359]}],"methods":["寒热并调（乌梅丸）","养血通脉温经（当归四逆汤）","清热凉血止利（白头翁汤）","回阳救逆（四逆汤、通脉四逆汤）","辛开苦降（吴茱萸汤、黄连汤）"],"mis":["妄下 → 阴阳离决，「下之利不止」（第326条）","见厥即攻下 → 亡阳（第330、347条）"],"out":["→ 危重：厥热胜复失衡则厥逆不回、阴阳离决（第343、345条）"],"note":"厥阴是六经的最后一关，也是「阴尽阳生」的转机处：阳长则愈，阴阳离决则死。","cross":[]}],"edges":[{"from":"taiyang","to":"yangming","type":"传经","label":"太阳 → 阳明","cond":"汗出不彻、误下攻里、素体阳明旺","note":"表邪入里化热，胃肠成实。","ref":[48,185,179,220]},{"from":"taiyang","to":"shaoyang","type":"越经传","label":"太阳 → 少阳","cond":"邪传少阳，枢机不利","note":"不按太阳→阳明顺序而直入少阳。","ref":[96,101,103]},{"from":"taiyang","to":"shaoyin","type":"直中","label":"太阳 → 少阴","cond":"阳虚者，邪不经过三阳而直中","note":"素体阳衰者传经更快。","ref":[92,301]},{"from":"shaoyang","to":"yangming","type":"转属","label":"少阳 → 阳明","cond":"枢机不利化燥、误汗伤津","note":"少阳误汗，谵语而属胃。","ref":[265,105,179]},{"from":"shaoyang","to":"taiyin","type":"误治","label":"少阳 → 太阴","cond":"误下伤中阳","note":"少阳误下，可成结胸或痞，转属中焦。","ref":[149,103]},{"from":"yangming","to":"taiyin","type":"误治","label":"阳明 → 太阴","cond":"误下伤脾阳、中气素虚","note":"燥热转寒湿，由实转虚。","ref":[273,279,187]},{"from":"taiyin","to":"shaoyin","type":"传经","label":"太阴 → 少阴","cond":"脾阳日衰，久利累及肾阳","note":"由脾及肾，阳衰愈甚。","ref":[277,278,316]},{"from":"shaoyin","to":"jueyin","type":"传经","label":"少阴 → 厥阴","cond":"阳衰日甚、厥逆不回","note":"阴阳离决，病情最为危重。","ref":[317,343,353]}],"special":[{"name":"合病","desc":"两经或三经同时发病，如太阳阳明并见、太阳少阳合病、三阳合病。","ref":[172,219,179]},{"name":"并病","desc":"一经未罢，另一经又起；处理原则多为「表未解先解表」。","ref":[48,142,220]},{"name":"两感","desc":"阴阳两经同时受邪，病情危重，第6条指出「一逆尚引日，再逆促命期」。","ref":[6]},{"name":"坏病","desc":"误治后证候全非原貌，「观其脉证，知犯何逆，随证治之」。","ref":[16]}],"fx":[{"name":"桂枝汤","comp":[["桂枝","三两"],["芍药","三两"],["甘草（炙）","二两"],["生姜","三两"],["大枣","十二枚"]],"gong":"解肌发表，调和营卫","zhu":"太阳中风表虚证：发热汗出、恶风、脉缓","yao":"服后啜热稀粥、温覆取微汗","lei":"解表剂"},{"name":"麻黄汤","comp":[["麻黄","三两"],["桂枝","二两"],["甘草（炙）","一两"],["杏仁","七十个"]],"gong":"发汗解表，宣肺平喘","zhu":"太阳伤寒表实证：恶寒发热、无汗身痛、脉浮紧","yao":"峻汗之剂，得微汗即止","lei":"解表剂"},{"name":"大青龙汤","comp":[["麻黄","六两"],["桂枝","二两"],["甘草（炙）","二两"],["杏仁","四十枚"],["生姜","三两"],["大枣","十二枚"],["石膏","鸡子大"]],"gong":"发汗解表，兼清郁热","zhu":"表寒里热证：恶寒发热、无汗、烦躁","yao":"麻黄六两为全方峻处，脉微弱汗出者禁用","lei":"解表剂"},{"name":"小青龙汤","comp":[["麻黄","三两"],["芍药","三两"],["细辛","三两"],["干姜","三两"],["甘草（炙）","三两"],["桂枝","三两"],["五味子","半升"],["半夏","半升"]],"gong":"解表散寒，温肺化饮","zhu":"表寒里饮证：咳喘、干呕、倚息不得卧","yao":"以「或」证为用方眼目","lei":"解表剂"},{"name":"葛根汤","comp":[["葛根","四两"],["麻黄","三两"],["桂枝","二两"],["甘草（炙）","二两"],["芍药","二两"],["生姜","三两"],["大枣","十二枚"]],"gong":"发汗解表，升津舒筋","zhu":"太阳项背强几几、无汗恶风","yao":"与桂枝加葛根汤以有汗无汗为别","lei":"解表剂"},{"name":"桂枝加附子汤","comp":[["桂枝","三两"],["芍药","三两"],["甘草（炙）","三两"],["生姜","三两"],["大枣","十二枚"],["附子","一枚（炮）"]],"gong":"调和营卫，温经复阳","zhu":"太阳发汗太过、汗漏不止、恶风、小便难","yao":"附子回阳固表","lei":"解表剂"},{"name":"桂枝加葛根汤","comp":[["桂枝","二两"],["芍药","二两"],["甘草（炙）","二两"],["生姜","三两"],["大枣","十二枚"],["葛根","四两"],["麻黄","三两"]],"gong":"解肌发表，升津舒筋","zhu":"太阳项背强几几、汗出恶风","yao":"葛根为君","lei":"解表剂"},{"name":"麻杏石甘汤","comp":[["麻黄","四两"],["杏仁","五十个"],["甘草（炙）","二两"],["石膏","半斤"]],"gong":"辛凉宣泄，清肺平喘","zhu":"汗出而喘、无大热","yao":"「无大热」是辨肺热的关键","lei":"解表剂"},{"name":"桂枝麻黄各半汤","comp":[["桂枝","一两十六铢"],["芍药","一两"],["生姜","一两"],["甘草（炙）","一两"],["麻黄","一两"],["大枣","四枚"],["杏仁","二十四枚"]],"gong":"微发其汗，兼调营卫","zhu":"太阳病日久微邪郁表：身痒、发热恶寒如疟","yao":"小发其汗，不可峻攻","lei":"解表剂"},{"name":"桂枝二越婢一汤","comp":[["桂枝","十八铢"],["芍药","十八铢"],["麻黄","十八铢"],["甘草（炙）","十八铢"],["大枣","四枚"],["生姜","一两二铢"],["石膏","二十四铢"]],"gong":"微汗解表，兼清郁热","zhu":"太阳病热多寒少而脉微弱","yao":"麻黄极轻，虚人可用","lei":"解表剂"},{"name":"五苓散","comp":[["猪苓","十八铢"],["泽泻","一两六铢"],["白术","十八铢"],["茯苓","十八铢"],["桂枝","半两"]],"gong":"利水渗湿，温阳化气","zhu":"太阳蓄水证：小便不利、微热消渴","yao":"与猪苓汤以有无阴伤为别","lei":"祛湿剂"},{"name":"小柴胡汤","comp":[["柴胡","半斤"],["黄芩","三两"],["人参","三两"],["半夏","半升"],["甘草（炙）","三两"],["生姜","三两"],["大枣","十二枚"]],"gong":"和解少阳，疏利枢机","zhu":"少阳病：往来寒热、胸胁苦满、默默不欲饮食、心烦喜呕","yao":"「但见一证便是，不必悉具」","lei":"和解剂"},{"name":"大柴胡汤","comp":[["柴胡","半斤"],["黄芩","三两"],["芍药","三两"],["半夏","半升"],["生姜","五两"],["枳实","四枚"],["大枣","十二枚"],["大黄","二两"]],"gong":"和解少阳，内泻热结","zhu":"少阳兼阳明里实：呕不止、心下急、郁郁微烦","yao":"小柴胡去参草枣，加枳实大黄","lei":"和解剂"},{"name":"柴胡桂枝汤","comp":[["桂枝","一两半"],["黄芩","一两半"],["人参","一两半"],["甘草（炙）","一两"],["半夏","二合半"],["芍药","一两半"],["大枣","六枚"],["生姜","一两半"],["柴胡","四两"]],"gong":"和解少阳，兼解太阳","zhu":"太阳少阳合病：发热微恶寒、支节烦疼、心下支结","yao":"合方之典范","lei":"和解剂"},{"name":"柴胡加芒硝汤","comp":[["柴胡","二两十六铢"],["黄芩","一两"],["人参","一两"],["甘草（炙）","一两"],["生姜","一两"],["半夏","二十铢"],["大枣","四枚"],["芒硝","二两"]],"gong":"和解少阳，清泄里热","zhu":"少阳未解而阳明里实已成","yao":"「先解外，后攻里」","lei":"和解剂"},{"name":"黄芩汤","comp":[["黄芩","三两"],["芍药","二两"],["甘草（炙）","二两"],["大枣","十二枚"]],"gong":"清热止利，和中止痛","zhu":"太阳少阳合病协热下利","yao":"后世湿热痢疾常用其意","lei":"和解剂"},{"name":"白虎汤","comp":[["知母","六两"],["石膏","一斤"],["甘草（炙）","二两"],["粳米","六合"]],"gong":"清热生津","zhu":"阳明经证：身大热、大汗、大渴、脉洪大","yao":"「四大症」具备方可用","lei":"清热剂"},{"name":"白虎加人参汤","comp":[["知母","六两"],["石膏","一斤"],["甘草（炙）","二两"],["粳米","六合"],["人参","三两"]],"gong":"清热生津，益气固表","zhu":"阳明经热而气津两伤：大烦渴、脉洪大","yao":"服桂枝汤大汗后转属阳明之方","lei":"清热剂"},{"name":"大承气汤","comp":[["大黄","四两（酒洗）"],["厚朴","半斤"],["枳实","五枚"],["芒硝","三合"]],"gong":"峻下热结","zhu":"阳明腑实：痞满燥实、潮热谵语、手足漐漐汗出","yao":"得下即止，不可过剂","lei":"泻下剂"},{"name":"小承气汤","comp":[["大黄","四两"],["厚朴","二两"],["枳实","三枚"]],"gong":"缓下热结","zhu":"阳明腑实较轻：腹大满不通","yao":"用于试药，勿令大泄下","lei":"泻下剂"},{"name":"调胃承气汤","comp":[["大黄","四两"],["甘草（炙）","二两"],["芒硝","半升"]],"gong":"缓下热结，润燥软坚","zhu":"阳明燥热内结：心烦、不吐不下；热结旁流","yao":"大承气汤去厚朴、枳实加甘草","lei":"泻下剂"},{"name":"麻子仁丸","comp":[["麻子仁","二升"],["芍药","半斤"],["枳实","半斤"],["大黄","一斤"],["厚朴","一尺"],["杏仁","一升"]],"gong":"润肠通便，缓下热结","zhu":"阳明脾约：大便硬、小便数","yao":"丸剂缓下，「渐加，以知为度」","lei":"泻下剂"},{"name":"茵陈蒿汤","comp":[["茵陈蒿","六两"],["栀子","十四枚"],["大黄","二两"]],"gong":"清热利湿退黄","zhu":"阳明湿热发黄：身黄如橘子色、小便不利","yao":"「小便当利，尿如皂荚汁状，色正赤」","lei":"清热剂"},{"name":"麻黄连轺赤小豆汤","comp":[["麻黄","二两"],["连轺","二两"],["杏仁","四十个"],["赤小豆","一升"],["大枣","十二枚"],["生梓白皮","一升"],["生姜","二两"],["甘草（炙）","二两"]],"gong":"发汗解表，清热利湿","zhu":"伤寒瘀热在里发黄，兼有表证","yao":"解表与利湿并用","lei":"清热剂"},{"name":"大陷胸汤","comp":[["大黄","六两"],["芒硝","一升"],["甘遂","一钱匕"]],"gong":"泻热逐饮破结","zhu":"结胸证：心下石硬、痛不可近、脉沉紧","yao":"峻猛之剂，须有确切实证","lei":"泻下剂"},{"name":"大陷胸丸","comp":[["大黄","半斤"],["葶苈子","半升"],["芒硝","半升"],["杏仁","半升"]],"gong":"泻热逐饮，缓攻结胸","zhu":"结胸证而病势较缓","yao":"丸剂缓攻","lei":"泻下剂"},{"name":"十枣汤","comp":[["芫花","熬"],["甘遂","等分"],["大戟","等分"]],"gong":"攻逐水饮","zhu":"悬饮：心下痞硬、引胁下痛、咳唾胸胁引痛","yao":"峻下逐水，得快下后糜粥自养","lei":"泻下剂"},{"name":"半夏泻心汤","comp":[["半夏","半升"],["黄芩","三两"],["干姜","三两"],["人参","三两"],["甘草（炙）","三两"],["黄连","一两"],["大枣","十二枚"]],"gong":"寒热平调，消痞散结","zhu":"心下痞、按之濡、呕而肠鸣","yao":"辛开苦降甘补三法合用","lei":"和解剂"},{"name":"生姜泻心汤","comp":[["生姜","四两"],["甘草（炙）","三两"],["人参","三两"],["干姜","一两"],["黄芩","三两"],["半夏","半升"],["黄连","一两"],["大枣","十二枚"]],"gong":"和胃消痞，散水气","zhu":"心下痞硬、干噫食臭、胁下有水气、腹中雷鸣","yao":"较半夏泻心汤增生姜二两","lei":"和解剂"},{"name":"甘草泻心汤","comp":[["甘草","四两"],["黄芩","三两"],["干姜","三两"],["半夏","半升"],["大枣","十二枚"],["黄连","一两"],["人参","三两"]],"gong":"益气和胃，消痞止利","zhu":"胃虚痞利俱甚、心烦不得安","yao":"重用甘草为君","lei":"和解剂"},{"name":"黄连汤","comp":[["黄连","三两"],["甘草（炙）","三两"],["干姜","三两"],["桂枝","三两"],["人参","二两"],["半夏","半升"],["大枣","十二枚"]],"gong":"平调寒热，和胃降逆","zhu":"上热下寒：腹痛、欲呕吐","yao":"较半夏泻心汤去黄芩加桂枝","lei":"和解剂"},{"name":"理中丸","comp":[["人参","三两"],["干姜","三两"],["甘草（炙）","三两"],["白术","三两"]],"gong":"温中祛寒，益气健脾","zhu":"太阴病：腹满而吐、食不下、自利不渴","yao":"「理中者，理中焦」","lei":"温里剂"},{"name":"四逆汤","comp":[["甘草（炙）","二两"],["干姜","一两半"],["附子","一枚（生用）"]],"gong":"回阳救逆","zhu":"少阴寒化：四肢厥逆、下利清谷、脉微欲绝","yao":"附子生用，须久煎","lei":"温里剂"},{"name":"通脉四逆汤","comp":[["甘草（炙）","二两"],["附子","一枚（大者，生用）"],["干姜","三两"]],"gong":"回阳救逆，通脉","zhu":"阴盛格阳：下利清谷、里寒外热、身反不恶寒","yao":"较四逆汤增干姜、附子量大","lei":"温里剂"},{"name":"四逆加人参汤","comp":[["甘草（炙）","二两"],["附子","一枚"],["干姜","一两半"],["人参","一两"]],"gong":"回阳益气，救逆","zhu":"少阴病亡阳脱液：利止脉不出","yao":"四逆汤加人参","lei":"温里剂"},{"name":"真武汤","comp":[["茯苓","三两"],["芍药","三两"],["生姜","三两"],["白术","二两"],["附子","一枚（炮）"]],"gong":"温阳利水","zhu":"阳虚水泛：腹痛、小便不利、四肢沉重疼痛、自下利","yao":"与五苓散别在温阳","lei":"祛湿剂"},{"name":"附子汤","comp":[["附子","二枚（炮）"],["茯苓","三两"],["人参","二两"],["白术","四两"],["芍药","三两"]],"gong":"温经助阳，祛寒除湿","zhu":"少阴阳虚寒湿：身体痛、手足寒、骨节痛、脉沉","yao":"附子用二枚，量重力专","lei":"温里剂"},{"name":"白通汤","comp":[["葱白","四茎"],["干姜","一两"],["附子","一枚（生）"]],"gong":"破阴回阳，宣通上下","zhu":"少阴病下利、脉微，阴盛格阳","yao":"与四逆汤别在用葱白通阳","lei":"温里剂"},{"name":"白通加猪胆汁汤","comp":[["葱白","四茎"],["干姜","一两"],["附子","一枚（生）"],["人尿","五合"],["猪胆汁","一合"]],"gong":"破阴回阳，佐以苦寒","zhu":"少阴下利、厥逆无脉、干呕烦，汤药被格拒","yao":"猪胆汁、人尿反佐","lei":"温里剂"},{"name":"麻黄细辛附子汤","comp":[["麻黄","二两"],["细辛","二两"],["附子","一枚（炮）"]],"gong":"助阳解表","zhu":"少阴病始得之反发热、脉沉","yao":"麻黄得附子，发汗而不伤阳","lei":"解表剂"},{"name":"麻黄附子甘草汤","comp":[["麻黄","二两"],["甘草（炙）","二两"],["附子","一枚（炮）"]],"gong":"微发汗，兼温经","zhu":"少阴病得之二三日、无明显证候","yao":"较细辛汤减麻黄、去细辛","lei":"解表剂"},{"name":"四逆散","comp":[["甘草（炙）","二两"],["枳实","破，水渍，炙干"],["柴胡","二两"],["芍药","二两"]],"gong":"透邪解郁，调和肝脾","zhu":"少阴病四逆而无下利清谷","yao":"此「四逆」为阳郁，非阳衰","lei":"和解剂"},{"name":"猪苓汤","comp":[["猪苓","去皮"],["茯苓","一两"],["泽泻","一两"],["阿胶","一两"],["滑石","一两（碎）"]],"gong":"利水，养阴，清热","zhu":"水热互结而阴伤：小便不利、口渴、心烦不得眠","yao":"利水而不伤阴","lei":"祛湿剂"},{"name":"黄连阿胶汤","comp":[["黄连","四两"],["黄芩","二两"],["芍药","二两"],["阿胶","三两"],["鸡子黄","二枚"]],"gong":"滋阴降火，交通心肾","zhu":"少阴热化：心中烦、不得卧","yao":"滋阴与清火并重","lei":"安神剂"},{"name":"吴茱萸汤","comp":[["吴茱萸","一升"],["人参","三两"],["生姜","六两"],["大枣","十二枚"]],"gong":"温中补虚，降逆止呕","zhu":"阳明食谷欲呕／少阴吐利烦躁／厥阴干呕吐涎沫头痛","yao":"一方三用，贵在辨经","lei":"温里剂"},{"name":"乌梅丸","comp":[["乌梅","三百枚"],["细辛","六两"],["干姜","十两"],["黄连","十六两"],["附子","六两（炮）"],["当归","四两"],["黄檗","六两"],["桂枝","六两"],["人参","六两"],["蜀椒","四两"]],"gong":"温脏安蛔，寒热并调","zhu":"厥阴蛔厥、久利","yao":"酸苦辛甘并用，寒热同调","lei":"和解剂"},{"name":"当归四逆汤","comp":[["当归","三两"],["桂枝","三两"],["芍药","三两"],["细辛","三两"],["甘草（炙）","二两"],["通草","二两"],["大枣","二十五枚"]],"gong":"养血通脉，温经散寒","zhu":"血虚寒厥：手足厥寒、脉细欲绝","yao":"内有久寒者加吴茱萸、生姜","lei":"温里剂"},{"name":"当归四逆加吴茱萸生姜汤","comp":[["当归","三两"],["芍药","三两"],["甘草（炙）","二两"],["通草","二两"],["大枣","二十五枚"],["桂枝","三两"],["细辛","三两"],["生姜","半斤"],["吴茱萸","二升"]],"gong":"养血通脉，温经散寒","zhu":"血虚寒厥而素有久寒者","yao":"当归四逆汤加吴茱萸、生姜","lei":"温里剂"},{"name":"白头翁汤","comp":[["白头翁","二两"],["黄檗","三两"],["黄连","三两"],["秦皮","三两"]],"gong":"清热解毒，凉血止利","zhu":"厥阴热利下重：下利、里急后重、渴欲饮水","yao":"治热毒痢疾要方","lei":"清热剂"},{"name":"干姜黄芩黄连人参汤","comp":[["干姜","三两"],["黄芩","三两"],["黄连","三两"],["人参","三两"],["甘草（炙）","三两"],["大枣","十二枚"]],"gong":"清上温下，寒热平调","zhu":"厥阴寒格：食入口即吐、下利","yao":"辛开苦降并用","lei":"和解剂"},{"name":"旋覆代赭汤","comp":[["旋覆花","三两"],["人参","二两"],["生姜","五两"],["代赭石","一两"],["甘草（炙）","三两"],["半夏","半升"],["大枣","十二枚"]],"gong":"降逆化痰，益气和胃","zhu":"胃虚痰阻气逆：心下痞硬、噫气不除","yao":"与半夏泻心汤均治痞而病机不同","lei":"和解剂"},{"name":"小建中汤","comp":[["桂枝","三两"],["甘草（炙）","二两"],["大枣","二十枚"],["芍药","六两"],["生姜","三两"],["胶饴","一升"]],"gong":"温中补虚，和里缓急","zhu":"腹中急痛、心中悸、虚烦、面色萎黄","yao":"桂枝汤倍芍药加饴糖","lei":"温里剂"},{"name":"桃核承气汤","comp":[["桃仁","五十个"],["大黄","四两"],["桂枝","二两"],["甘草（炙）","二两"],["芒硝","二两"]],"gong":"逐瘀泻热","zhu":"下焦蓄血：少腹急结、其人如狂、小便自利","yao":"表解乃可攻","lei":"泻下剂"},{"name":"抵当汤","comp":[["水蛭","三十个（熬）"],["虻虫","三十个"],["桃仁","二十个"],["大黄","三两（酒洗）"]],"gong":"破血逐瘀","zhu":"下焦蓄血重证：少腹硬满、发狂、小便自利","yao":"攻伐峻猛，非重证不用","lei":"泻下剂"},{"name":"茯苓甘草汤","comp":[["茯苓","二两"],["甘草（炙）","一两"],["生姜","三两"],["桂枝","二两"]],"gong":"温阳利水，宁心安神","zhu":"厥而心下悸","yao":"治厥先治水","lei":"祛湿剂"},{"name":"麻黄升麻汤","comp":[["麻黄","二两半"],["升麻","一两一分"],["当归","一两一分"],["知母","十八铢"],["黄芩","十八铢"],["萎蕤","十八铢"],["芍药","六铢"],["天门冬","六铢"],["桂枝","六铢"],["茯苓","六铢"],["甘草（炙）","六铢"],["石膏","六铢"],["白术","六铢"],["干姜","六铢"]],"gong":"发汗解表，清热养阴","zhu":"阴阳两虚、上下不交：手足厥逆、咽痛、唾脓血、下利","yao":"全篇最复杂的方证","lei":"和解剂"},{"name":"栀子豉汤","comp":[["栀子","十四个"],["豉","四合"]],"gong":"清宣郁热","zhu":"下利后虚烦；发汗吐下后余热扰胸","yao":"按之心下濡为虚烦","lei":"清热剂"},{"name":"桂枝加芍药汤","comp":[["桂枝","三两"],["芍药","六两"],["甘草（炙）","二两"],["大枣","十二枚"],["生姜","三两"]],"gong":"温脾缓急止痛","zhu":"太阳误下转太阴：腹满时痛","yao":"桂枝汤倍芍药","lei":"温里剂"},{"name":"桂枝加大黄汤","comp":[["桂枝","三两"],["大黄","二两"],["芍药","六两"],["生姜","三两"],["甘草（炙）","二两"],["大枣","十二枚"]],"gong":"温通兼攻","zhu":"腹满大实痛，属太阴","yao":"桂枝加芍药汤加大黄","lei":"温里剂"},{"name":"赤石脂禹余粮汤","comp":[["赤石脂","一斤（碎）"],["太一禹余粮","一斤（碎）"]],"gong":"涩肠止利","zhu":"下焦滑脱不禁、利不止","yao":"治下利三法：温、涩、利","lei":"固涩剂"},{"name":"附子泻心汤","comp":[["附子","一枚"],["半夏","半升"],["黄芩","三两"],["干姜","三两"],["人参","三两"],["甘草（炙）","三两"],["黄连","一两"],["大枣","十二枚"]],"gong":"温阳散寒，消痞","zhu":"心下痞而恶寒","yao":"附子泻心汤","lei":"和解剂"},{"name":"竹叶石膏汤","comp":[["竹叶","二把"],["石膏","一斤"],["半夏","半升"],["麦门冬","一升"],["人参","二两"],["甘草（炙）","二两"],["粳米","半升"]],"gong":"清热生津，益气和胃","zhu":"伤寒解后虚羸少气、气逆欲吐","yao":"白虎汤去知母，加竹叶、人参、麦冬、半夏","lei":"清热剂"},{"name":"枳实栀子豉汤","comp":[["枳实","三枚（炙）"],["栀子","十四个"],["豉","一升（绵裹）"]],"gong":"清宣郁热，除烦","zhu":"大病差后劳复","yao":"较栀子豉汤加枳实，行气除满","lei":"清热剂"},{"name":"牡蛎泽泻散","comp":[["牡蛎","熬"],["泽泻","等分"],["蜀漆","洗"],["葶苈子","熬"],["商陆根","熬"],["海藻","洗去咸"],["栝楼根","等分"]],"gong":"利水化饮，软坚散结","zhu":"大病差后从腰以下有水气","yao":"病后水气，攻补兼施","lei":"祛湿剂"},{"name":"烧裈散","comp":[["妇人中裈","近隐处取，烧作灰"]],"gong":"导引热气，益阴复元","zhu":"伤寒阴阳易：身体重、少气、少腹里急","yao":"烧灰存性，水服方寸匕","lei":"其他（外治·古法）"}],"symptoms":{"恶寒":["恶寒","症状",{"taiyang":3,"shaoyin":2,"taiyin":1},["怕冷","畏寒","寒"]],"发热":["发热","症状",{"taiyang":2,"yangming":2,"shaoyang":1,"shaoyin":1},["身热","高热","体温高"]],"汗出":["汗出","症状",{"taiyang":2,"yangming":2,"shaoyin":1,"jueyin":1},["自汗","汗多","出汗"]],"无汗":["无汗","症状",{"taiyang":3},["不汗出","无汗出"]],"恶风":["恶风","症状",{"taiyang":3},["怕风"]],"头痛":["头痛","症状",{"taiyang":2,"shaoyang":2,"jueyin":1},["头疼"]],"头项强痛":["头项强痛","症状",{"taiyang":3},["项强","头项强"]],"项背强":["项背强几几","症状",{"taiyang":3},["项背强急"]],"身痛":["身痛","症状",{"taiyang":2,"shaoyin":2},["身体疼痛","身疼痛"]],"腰痛":["腰痛","症状",{"taiyang":1},[]],"骨节痛":["骨节疼痛","症状",{"taiyang":2,"shaoyin":2},["关节痛","骨节疼"]],"鼻鸣":["鼻鸣","症状",{"taiyang":1},[]],"干呕":["干呕","症状",{"taiyang":1,"shaoyang":2,"jueyin":3},["干噫"]],"咳嗽":["咳嗽","症状",{"taiyang":1,"shaoyang":1},["咳","干咳"]],"喘":["喘","症状",{"taiyang":2,"shaoyang":1},["气喘","微喘","喘满"]],"心下悸":["心下悸","症状",{"taiyang":1,"shaoyang":1,"jueyin":1},["心悸","心中悸"]],"小便不利":["小便不利","症状",{"taiyang":1,"shaoyin":2},["小便少","溺少"]],"小便清白":["小便色白","二便",{"shaoyin":3},["小便白","小便清"]],"大便自调":["大便自调","二便",{"taiyang":1,"shaoyang":1},["大便正常"]],"下利清谷":["下利清谷","二便",{"shaoyin":3,"taiyin":2},["完谷不化","下利清稀"]],"自利":["自利","二便",{"taiyin":3,"shaoyin":2},["下利","大便溏","便溏","泄泻","下利不止"]],"大便秘结":["大便硬／秘结","二便",{"yangming":3},["大便难","大便硬","便秘","燥屎","大便不通"]],"大便溏":["大便溏","二便",{"yangming":2,"taiyin":2},["大便溏薄"]],"腹满":["腹满","症状",{"yangming":3,"taiyin":3},["腹胀","胀满"]],"腹痛":["腹痛","症状",{"yangming":2,"taiyin":3,"shaoyang":1},["腹中痛","腹痛拒按","腹痛喜按"]],"喜按":["喜温喜按","体征",{"taiyin":3},["喜按","喜温"]],"拒按":["拒按","体征",{"yangming":3},["痛不可近","按之硬"]],"呕吐":["呕吐","症状",{"taiyang":1,"taiyin":2,"shaoyang":2},["呕","吐","呕吐不止"]],"食不下":["食不下","症状",{"taiyin":3},["不欲食","纳差"]],"消渴":["消渴","症状",{"jueyin":3},["消渴善饮"]],"口渴":["口渴","症状",{"yangming":3,"shaoyang":2,"jueyin":2},["渴","渴欲饮水","口干"]],"喜冷饮":["喜冷饮","症状",{"yangming":2},["喜冷","饮冷"]],"口苦":["口苦","症状",{"shaoyang":3},[]],"咽干":["咽干","症状",{"shaoyang":2,"shaoyin":3},["口燥咽干","咽干口燥"]],"目眩":["目眩","症状",{"shaoyang":3},["眩晕","头晕","眩"]],"寒热往来":["寒热往来","症状",{"shaoyang":3},["往来寒热","寒热交替","发热恶寒交替"]],"胸胁苦满":["胸胁苦满","症状",{"shaoyang":3},["胸胁满","胁满","胁下痞硬","胸胁烦满"]],"心烦喜呕":["心烦喜呕","症状",{"shaoyang":3},["喜呕","烦而呕"]],"默默不欲饮食":["默默不欲饮食","症状",{"shaoyang":2},["默默不欲食","不欲饮食"]],"胁痛":["胁痛","症状",{"shaoyang":2},[]],"潮热":["潮热","症状",{"yangming":3},["日晡潮热","日晡所发"]],"谵语":["谵语","神志",{"yangming":3},["谵妄","狂言"]],"躁扰":["躁扰","神志",{"yangming":2,"shaoyin":2,"jueyin":2},["烦躁","躁烦","不得眠","心神不宁"]],"循衣摸床":["循衣摸床","神志",{"yangming":2},["撮空理线"]],"直视":["直视","神志",{"yangming":2},[]],"面垢":["面垢","体征",{"yangming":2},["面色垢浊"]],"口不仁":["口不仁","体征",{"yangming":2},["口舌麻木"]],"遗尿":["遗尿","二便",{"yangming":2},["小便失禁"]],"手足厥冷":["手足厥冷","体征",{"shaoyin":3,"jueyin":3},["四肢厥冷","四肢逆冷","手足逆冷"]],"厥":["厥","体征",{"jueyin":3,"shaoyin":2},["厥逆","手足厥"]],"蜷卧":["蜷卧","体征",{"shaoyin":3},["踡卧","蜷缩"]],"但欲寐":["但欲寐","神志",{"shaoyin":3},["但欲卧","嗜睡","欲睡"]],"心中烦":["心中烦","神志",{"shaoyang":2,"shaoyin":2,"jueyin":2},["心烦"]],"不得卧":["不得卧","神志",{"shaoyin":3},["不得眠","失眠"]],"气上撞心":["气上撞心","症状",{"jueyin":3},["气从下撞心"]],"心中疼热":["心中疼热","症状",{"jueyin":3},["心中热痛"]],"饥不欲食":["饥而不欲食","症状",{"jueyin":3},["饥不欲食"]],"吐蛔":["吐蛔","症状",{"jueyin":3},["吐蚘","吐蛔虫"]],"吐涎沫":["吐涎沫","症状",{"jueyin":3},["干呕吐涎沫"]],"巅顶头痛":["巅顶头痛","症状",{"jueyin":3},["头顶痛"]],"面赤":["面色赤","体征",{"shaoyin":2,"yangming":1},["满面通红","面色红"]],"身黄":["身黄","体征",{"yangming":2,"taiyin":1},["目黄","发黄","身目发黄"]],"身重":["身重","症状",{"yangming":2,"taiyang":1},["身体沉重","难以转侧"]],"咽痛":["咽痛","症状",{"shaoyin":2,"jueyin":1},[]],"脚挛急":["脚挛急","症状",{"taiyang":1},["四肢微急","难以屈伸"]],"脉浮":["脉浮","脉象",{"taiyang":3},[]],"脉浮紧":["脉浮紧","脉象",{"taiyang":3},["浮紧","阴阳俱紧"]],"脉浮缓":["脉浮缓","脉象",{"taiyang":3},["浮缓"]],"脉缓":["脉缓","脉象",{"taiyang":2},[]],"脉沉":["脉沉","脉象",{"shaoyin":2,"taiyin":2,"yangming":2},["沉","沉脉"]],"脉沉实":["脉沉实","脉象",{"yangming":3},["沉实","沉紧"]],"脉迟":["脉迟","脉象",{"yangming":2,"taiyin":1},["迟"]],"脉弦":["脉弦","脉象",{"shaoyang":3,"jueyin":1},["弦"]],"脉滑":["脉滑","脉象",{"yangming":2,"jueyin":1},["滑"]],"脉微细":["脉微细","脉象",{"shaoyin":3},["微细"]],"脉微":["脉微","脉象",{"shaoyin":2,"jueyin":2},["微","脉微欲绝"]],"脉弱":["脉弱","脉象",{"taiyin":2,"shaoyin":1},["虚弱","脉微涩"]],"脉涩":["脉涩","脉象",{"taiyin":1},["涩","濇"]],"脉洪大":["脉洪大","脉象",{"yangming":3},["洪大","脉洪"]],"脉数":["脉数","脉象",{"taiyang":1,"shaoyin":1},["数"]],"脉促":["脉促","脉象",{"taiyang":1},[]],"不渴":["不渴","症状",{"taiyin":3,"shaoyang":1},[]],"手足自温":["手足自温","体征",{"taiyin":2},["四肢自温"]],"背恶寒":["背恶寒","症状",{"shaoyin":3},[]],"口中和":["口中和","体征",{"shaoyin":1},[]],"喜忘":["喜忘","神志",{"yangming":2},["善忘","健忘"]],"但头汗出":["但头汗出","症状",{"yangming":2,"shaoyin":1},["头汗出","仅头汗"]],"大汗":["大汗","症状",{"yangming":3},["大汗出","汗大出"]],"身痒":["身痒","症状",{"taiyang":2},["身痒难忍"]],"汗漏不止":["汗漏不止","症状",{"taiyang":2},["汗出不止","自汗漏止"]],"热利下重":["热利下重","二便",{"jueyin":3},["里急后重","下利下重"]],"厥热胜复":["厥热往来／胜复","体征",{"jueyin":3},["厥热交替","先厥后热"]],"寒热错杂":["寒热错杂","体征",{"jueyin":2},[]]},"rules":[{"id":"taiyang1","name":"太阳中风（表虚）","jing":"taiyang","all":["汗出","恶风"],"bonus":14,"f":"桂枝汤","mech":"风寒袭表，卫强营弱，腠理疏松，故发热汗出、恶风、脉浮缓。","ref":[2,12,13,95],"tip":"与太阳伤寒的分水岭就是「有汗／无汗」。"},{"id":"taiyang2","name":"太阳伤寒（表实）","jing":"taiyang","all":["无汗","身痛"],"bonus":14,"f":"麻黄汤","mech":"寒邪束表，腠理闭密，卫阳被郁、营阴郁滞，故恶寒无汗、身痛、脉浮紧。","ref":[3,35],"tip":"汗法之代表方，须见无汗、脉紧方可。"},{"id":"taiyang3","name":"太阳表寒里热","jing":"taiyang","all":["无汗","躁扰"],"bonus":12,"f":"大青龙汤","mech":"风寒束表而郁热内扰，寒热同病。","ref":[38,39],"tip":"烦躁是内郁热的信号；脉微弱汗出者禁用。"},{"id":"taiyang4","name":"太阳表寒里饮","jing":"taiyang","all":["喘","干呕"],"bonus":11,"f":"小青龙汤","mech":"风寒束表，水饮内停于中焦，寒饮上逆。","ref":[40],"tip":"咳、喘、呕、渴、利、噎可只见一二，即可用小青龙汤。"},{"id":"taiyang5","name":"太阳表郁（邪微正虚）","jing":"taiyang","all":["发热","恶寒","身痒"],"bonus":10,"f":"桂枝麻黄各半汤","mech":"表邪久留，营卫不和，郁而微热，欲解不得。","ref":[23],"tip":"身痒＋发作有时，宜小发其汗，不可峻攻。"},{"id":"taiyang6","name":"太阳营卫不和","jing":"taiyang","all":["汗出","脉浮"],"bonus":8,"f":"桂枝汤","mech":"卫外不固，营卫不相谐和。","ref":[53],"tip":"常自汗出、时发热者，亦用桂枝汤。"},{"id":"shaoyang1","name":"少阳枢机不利","jing":"shaoyang","all":["寒热往来","胸胁苦满"],"bonus":16,"f":"小柴胡汤","mech":"邪踞半表半里，枢机不利，胆火内郁，正邪分争故寒热往来。","ref":[96,97,101],"tip":"「但见一证便是，不必悉具」——不必等所有症状齐备。"},{"id":"shaoyang2","name":"少阳提纲证","jing":"shaoyang","all":["口苦","目眩"],"bonus":13,"f":"小柴胡汤","mech":"胆火上炎、枢机不利、清阳不升。","ref":[263],"tip":"口苦、咽干、目眩三症是少阳的「名片」。"},{"id":"shaoyang3","name":"少阳兼阳明里实","jing":"shaoyang","all":["寒热往来","大便秘结"],"bonus":13,"f":"大柴胡汤","mech":"少阳未解而阳明腑实已成。","ref":[103],"tip":"柴胡证＋心下急、呕不止、郁郁微烦，转大柴胡汤。"},{"id":"yangming1","name":"阳明经证（无形之热）","jing":"yangming","all":["大汗","口渴"],"bonus":15,"f":"白虎汤","mech":"无形邪热弥漫气分，炽盛伤津。","ref":[176,219],"tip":"「身大热、大汗、大渴、脉洪大」四大症具备方可用。"},{"id":"yangming2","name":"阳明腑证（有形之实）","jing":"yangming","all":["潮热","大便秘结"],"bonus":16,"f":"大承气汤","mech":"燥屎内结，腑气不通，浊热上扰心神。","ref":[208,212,215],"tip":"痞、满、燥、实俱全才用大承气；能食者大便但硬，不必峻攻。"},{"id":"yangming3","name":"阳明脾约","jing":"yangming","all":["大便秘结","小便不利"],"bonus":6,"f":"麻子仁丸","mech":"胃强脾弱，津液偏渗，肠失濡润。","ref":[247],"tip":"关键伴随症是「小便数」而非小便不利；润下而非攻下。"},{"id":"yangming4","name":"阳明湿热发黄","jing":"yangming","all":["身黄","口渴"],"bonus":11,"f":"茵陈蒿汤","mech":"湿热郁蒸，胆汁不循常道而外溢。","ref":[236,260],"tip":"身黄如橘子色、小便不利、腹微满；阳黄清利为要。"},{"id":"yangming5","name":"阳明蓄血","jing":"yangming","all":["喜忘","大便秘结"],"bonus":9,"f":"抵当汤","mech":"久瘀血内阻，热与血结于胃肠。","ref":[237],"tip":"大便虽硬反易、其色必黑，是蓄血的眼目。"},{"id":"taiyin1","name":"太阴本证（脾阳虚）","jing":"taiyin","all":["自利","不渴"],"bonus":16,"f":"理中丸","mech":"脾阳虚弱，寒湿内盛，运化失职。","ref":[273,277],"tip":"「自利不渴」是太阴的眼目，与少阴「自利而渴」相对。"},{"id":"taiyin2","name":"太阳误下转太阴","jing":"taiyin","all":["腹满","腹痛"],"bonus":9,"f":"桂枝加芍药汤","mech":"误下伤脾，中阳受损，肝脾不和。","ref":[279],"tip":"腹满时痛而自利，治宜温通，不宜攻下。"},{"id":"shaoyin1","name":"少阴寒化（阳衰）","jing":"shaoyin","all":["但欲寐","下利清谷"],"bonus":16,"f":"四逆汤","mech":"心肾阳衰，阴寒内盛，生机衰退。","ref":[281,317,323],"tip":"但欲寐＋脉微细是提纲；下利清谷、四肢厥冷是寒化定型。"},{"id":"shaoyin2","name":"少阴热化（阴虚）","jing":"shaoyin","all":["不得卧","咽干"],"bonus":15,"f":"黄连阿胶汤","mech":"肾水亏虚，心火亢盛，水火不济。","ref":[303],"tip":"「心中烦、不得卧」＋口燥咽干，与寒化的但欲寐恰成对照。"},{"id":"shaoyin3","name":"阳虚水泛","jing":"shaoyin","all":["小便不利","身重"],"bonus":12,"f":"真武汤","mech":"脾肾阳虚，水湿泛滥，四肢失于温养。","ref":[316],"tip":"与五苓散鉴别：真武汤温阳，五苓散化气。"},{"id":"shaoyin4","name":"少阴兼表（直中）","jing":"shaoyin","all":["发热","脉沉","背恶寒"],"bonus":10,"f":"麻黄细辛附子汤","mech":"素体阳衰，邪直中少阴，兼感外邪。","ref":[301,304],"tip":"「反发热而脉沉」是少阴表证的关键征象。"},{"id":"shaoyin5","name":"少阴阳郁厥逆","jing":"shaoyin","all":["手足厥冷"],"bonus":4,"f":"四逆散","mech":"肝气郁结，阳气内郁不能外达四末。","ref":[318],"tip":"四逆而无下利清谷、脉微欲绝，是「阳郁」不是「阳衰」。"},{"id":"jueyin1","name":"厥阴寒热错杂","jing":"jueyin","all":["消渴","气上撞心"],"bonus":15,"f":"乌梅丸","mech":"厥阴为阴尽阳生之地，上热下寒，寒热错杂。","ref":[326,338],"tip":"消渴、气上撞心、心中疼热、饥不欲食、食则吐蛔——提纲六症。"},{"id":"jueyin2","name":"厥阴蛔厥","jing":"jueyin","all":["吐蛔","躁扰"],"bonus":13,"f":"乌梅丸","mech":"胃寒蛔动，上扰心神，静时烦、须臾复止。","ref":[338],"tip":"得食而呕又烦、蛔闻食臭出，是蛔厥的动态特征。"},{"id":"jueyin3","name":"厥热胜复","jing":"jueyin","all":["厥热胜复"],"bonus":14,"f":"","mech":"阴阳消长交争于厥阴，厥退热进则愈，厥进热退则危。","ref":[331,334,335,336,341],"tip":"以厥热日数判预后：厥少热多者当愈，厥多热少者危。"},{"id":"jueyin4","name":"厥阴热利下重","jing":"jueyin","all":["热利下重"],"bonus":14,"f":"白头翁汤","mech":"热毒壅滞大肠，灼伤血络而迫血下行。","ref":[371,373],"tip":"下利、腹痛、里急后重而见渴，治宜清热凉血。"},{"id":"jueyin5","name":"血虚寒厥","jing":"jueyin","all":["手足厥冷","脉微"],"bonus":9,"f":"当归四逆汤","mech":"血虚受寒，血脉凝滞，阳气不能达于四末。","ref":[351],"tip":"关键在脉细欲绝而不伴下利清谷——与四逆汤的分界。"},{"id":"jueyin6","name":"厥阴寒饮上逆","jing":"jueyin","all":["吐涎沫"],"bonus":12,"f":"吴茱萸汤","mech":"厥阴经脉上巅，寒饮随经上逆。","ref":[378],"tip":"干呕、吐涎沫、巅顶头痛，是吴茱萸汤在厥阴的典型用。"}],"discrim":[{"a":"taiyang","b":"shaoyang","tip":"太阳恶寒重、身痛明显、脉浮紧；少阳寒热往来、胸胁苦满、脉弦。"},{"a":"taiyang","b":"yangming","tip":"太阳必恶寒、脉浮；阳明不恶寒反恶热、日晡潮热、脉沉实。"},{"a":"shaoyang","b":"yangming","tip":"少阳口苦咽干目眩、脉弦、胸胁满不去；阳明潮热谵语、腹满拒按、便秘。"},{"a":"yangming","b":"taiyin","tip":"阳明是「实」（痞满燥实、拒按、便秘）；太阴是「虚」（腹满喜按、自利不渴、脉缓弱）。"},{"a":"taiyin","b":"shaoyin","tip":"太阴腹满食不下、自利不渴、时腹自痛；少阴但欲寐、脉微细、小便清白。"},{"a":"shaoyin","b":"jueyin","tip":"少阴但欲寐、脉微细、下利清谷；厥阴消渴气上撞心、饥不欲食、厥热胜复。"},{"a":"shaoyin","b":"taiyang","tip":"少阴但欲寐、脉微细为虚；太阳恶寒脉浮紧、头项强痛为实。太阳直中少阴时用麻黄细辛附子汤。"}],"traits":{"taiyang":{"pos":"肌表（卫分）","nature":"风寒","xie":"盛","zheng":"未衰","layer":"表"},"shaoyang":{"pos":"半表半里（三焦枢机）","nature":"胆火郁热","xie":"结聚","zheng":"尚能抗邪","layer":"半表半里"},"yangming":{"pos":"胃肠（里）","nature":"燥热","xie":"极盛","zheng":"尚强","layer":"里"},"taiyin":{"pos":"中焦脾（里）","nature":"寒湿","xie":"渐衰","zheng":"已虚","layer":"里"},"shaoyin":{"pos":"心肾（里）","nature":"阳衰或阴虚","xie":"未盛","zheng":"大衰","layer":"里"},"jueyin":{"pos":"肝肾（里）","nature":"寒热错杂","xie":"未衰","zheng":"大伤","layer":"里"}},"appendix":[{"id":"huoluan","name":"霍乱病","range":"条 382–391","desc":"霍乱以呕吐与下利骤作为主，因胃肠骤乱而命名。其表证可与伤寒混淆，辨治要点在「吐利」与「热多欲水／寒多不用水」。","note":"虽不属六经传变，其用方仍出六经：五苓散、理中丸、桂枝汤、四逆汤、通脉四逆加猪胆汁汤。","clauses":[382,383,385,386,387,388,389,390,391]},{"id":"laofu","name":"阴阳易 · 差后劳复","range":"条 392–398","desc":"阴阳易为病后交接过劳；差后劳复为大病新愈，因劳、因食而复发。二者皆属病后调理，用方多承六经余法。","note":"差后劳复辨治以「脉浮者汗之、脉沉实者下之」为纲，是全书「以脉为治」的收束。","clauses":[392,393,394,395,396,397]}],"clauses":[{"n":1,"jing":"taiyang","part":"太阳上","orig":"太阳之为病，脉浮、头项强痛而恶寒。","formulas":[]},{"n":2,"jing":"taiyang","part":"太阳上","orig":"太阳病，发热、汗出、恶风、脉缓者，名为中风。","formulas":[]},{"n":3,"jing":"taiyang","part":"太阳上","orig":"太阳病，或已发热，或未发热，必恶寒、体痛、呕逆、脉阴阳俱紧者，名为伤寒。","formulas":[]},{"n":4,"jing":"taiyang","part":"太阳上","orig":"伤寒一日，太阳受之。脉若静者，为不传；颇欲吐，若躁烦，脉数急者，为传也。","formulas":[]},{"n":5,"jing":"taiyang","part":"太阳上","orig":"伤寒二三日，阳明、少阳证不见者，为不传也。","formulas":[]},{"n":6,"jing":"taiyang","part":"太阳上","orig":"太阳病，发热而渴，不恶寒者，为温病。若发汗已，身灼热者，名风温。风温为病，脉阴阳俱浮、自汗出、身重、多眠睡、鼻息必鼾、语言难出；若被下者，小便不利、直视失溲；若被火者，微发黄色，剧则如惊痫，时瘈疭；若火熏之，一逆尚引日，再逆促命期。","formulas":[]},{"n":7,"jing":"taiyang","part":"太阳上","orig":"病有发热恶寒者；发于阳也；无热恶寒者，发于阴也。发于阳，七日愈；发于阴，六日愈。以阳数七、阴数六故也。","formulas":[]},{"n":8,"jing":"taiyang","part":"太阳上","orig":"太阳病，头痛至七日以上自愈者，以行其经尽故也。若欲作再经者，针足阳明，使经不传则愈。","formulas":[]},{"n":9,"jing":"taiyang","part":"太阳上","orig":"太阳病欲解时，从巳至未上。","formulas":[]},{"n":10,"jing":"taiyang","part":"太阳上","orig":"风家，表解而不了了者，十二日愈。","formulas":[]},{"n":11,"jing":"taiyang","part":"太阳上","orig":"病人身大热，反欲得衣者，热在皮肤，寒在骨髓也；身大寒，反不欲近衣者，寒在皮肤，热在骨髓也。","formulas":[]},{"n":12,"jing":"taiyang","part":"太阳上","orig":"太阳中风，阳浮而阴弱，阳浮者，热自发；阴弱者，汗自出。啬啬恶寒，淅淅恶风，翕翕发热，鼻鸣干呕者，桂枝汤主之。","formulas":[{"name":"桂枝汤","raw":"桂枝(三两,去皮) 芍药(三两) 甘草(二两,炙) 生姜(三两,切) 大枣(十二枚,擘)"}]},{"n":13,"jing":"taiyang","part":"太阳上","orig":"太阳病，头痛、发热、汗出、恶风，桂枝汤主之。","formulas":[]},{"n":14,"jing":"taiyang","part":"太阳上","orig":"太阳病，项背强几几，反汗出恶风者，桂枝加葛根汤主之。","formulas":[{"name":"桂枝加葛根汤","raw":"葛根(四两) 麻黄(三两,去节) 芍药(二两) 生姜(三两,切) 甘草(二两,炙) 大枣(十二枚,擘) 桂枝(二两,去皮)"}]},{"n":15,"jing":"taiyang","part":"太阳上","orig":"太阳病，下之后，其气上冲者，可与桂枝汤，方用前法；若不上冲者，不得与之。","formulas":[]},{"n":16,"jing":"taiyang","part":"太阳上","orig":"太阳病三日，已发汗，若吐、若下、若温针，仍不解者，此为坏病，桂枝不中与之也。观其脉证，知犯何逆，随证治之。桂枝本为解肌，若其人脉浮紧、发热汗不出者，不可与之也。常须识此，勿令误也。","formulas":[]},{"n":17,"jing":"taiyang","part":"太阳上","orig":"若酒客病，不可与桂枝汤，得之则呕，以酒客不喜甘故也。","formulas":[]},{"n":18,"jing":"taiyang","part":"太阳上","orig":"喘家，作桂枝汤，加厚朴、杏子佳。","formulas":[]},{"n":19,"jing":"taiyang","part":"太阳上","orig":"凡服桂枝汤吐者，其后必吐脓血也。","formulas":[]},{"n":20,"jing":"taiyang","part":"太阳上","orig":"太阳病，发汗，遂漏不止，其人恶风，小便难，四肢微急，难以屈伸者，桂枝加附子汤主之。","formulas":[{"name":"桂枝加附子汤","raw":"桂枝(三两,去皮) 芍药(三两) 甘草(三两,炙) 生姜(三两,切) 大枣(十二枚,擘) 附子(一枚,炮,去皮,破八片)"}]},{"n":21,"jing":"taiyang","part":"太阳上","orig":"太阳病，下之后，脉促、胸满者，桂枝去芍药汤主之。","formulas":[{"name":"桂枝去芍药汤","raw":"桂枝(三两,去皮) 甘草(二两,炙) 生姜(三两,切) 大枣(十二枚,擘)"}]},{"n":22,"jing":"taiyang","part":"太阳上","orig":"若微恶寒者，桂枝去芍药加附子汤主之。","formulas":[{"name":"桂枝去芍药加附子汤","raw":"桂枝(三两,去皮) 甘草(二两,炙) 生姜(三两,切) 大枣(十二枚,擘) 附子(一枚,炮,去皮,破八片)"}]},{"n":23,"jing":"taiyang","part":"太阳上","orig":"太阳病，得之八九日，如疟状，发热恶寒，热多寒少，其人不呕，清便欲自可，一日二三度发。脉微缓者，为欲愈也；脉微而恶寒者，此阴阳俱虚，不可更发汗、更下、更吐也；面色反有热色者，未欲解也，以其不能得小汗出，身必痒，宜桂枝麻黄各半汤。","formulas":[{"name":"宜桂枝麻黄各半汤","raw":"桂枝(一两十六铢,去皮) 芍药 生姜(切) 甘草(炙) 麻黄(各一两,去节) 大枣(四枚,擘) 杏仁(二十四枚,汤浸去皮尖及两仁者)"}]},{"n":24,"jing":"taiyang","part":"太阳上","orig":"太阳病，初服桂枝汤，反烦，不解者，先刺风池、风府，却与桂枝汤则愈。","formulas":[]},{"n":25,"jing":"taiyang","part":"太阳上","orig":"服桂枝汤，大汗出，脉洪大者，与桂枝汤如前法。若形似疟，一日再发者，汗出必解，宜桂枝二麻黄一汤。","formulas":[{"name":"宜桂枝二麻黄一汤","raw":"桂枝(去皮,一两十七铢) 芍药(一两六铢) 麻黄(去节,十六铢) 生姜(切,一两六铢) 杏仁(去皮尖,十六个) 甘草(炙,一两二铢) 大枣(擘,五枚)"}]},{"n":26,"jing":"taiyang","part":"太阳上","orig":"服桂枝汤，大汗出后，大烦渴不解，脉洪大者，白虎加人参汤主之。","formulas":[{"name":"白虎加人参汤","raw":"知母(六两) 石膏(碎,绵裹,一斤) 甘草(炙,二两) 粳米(六合) 人参(三两)"}]},{"n":27,"jing":"taiyang","part":"太阳上","orig":"太阳病，发热恶寒，热多寒少，脉微弱者，此无阳也。不可发汗，宜桂枝二越婢一汤。","formulas":[{"name":"宜桂枝二越婢一汤","raw":"桂枝(去皮) 芍药 麻黄 甘草(炙,各十八铢) 大枣(擘,四枚) 生姜(切,一两二铢) 石膏(碎,绵裹,二十四铢)"}]},{"n":28,"jing":"taiyang","part":"太阳上","orig":"服桂枝汤，或下之，仍头项强痛、翕翕发热、无汗、心下满微痛、小便不利者，桂枝去桂加茯苓白术汤主之。","formulas":[{"name":"桂枝去桂加茯苓白术汤","raw":"芍药(三两) 甘草(炙,二两) 生姜(切) 白术 茯苓(各三两) 大枣(擘,十二枚)"}]},{"n":29,"jing":"taiyang","part":"太阳上","orig":"伤寒脉浮、自汗出、小便数、心烦、微恶寒、脚挛急，反与桂枝，欲攻其表，此误也。得之便厥、咽中干、烦躁吐逆者，作甘草干姜汤与之，以复其阳。若厥愈足温者，更作芍药甘草汤与之，其脚即伸；若胃气不和谵语者，少与调胃承气汤；若重发汗，复加烧针者，四逆汤主之。","formulas":[{"name":"甘草干姜汤","raw":"︰ 甘草(炙,四两)干姜(二两)"},{"name":"芍药甘草汤","raw":"︰ 白芍药 甘草(炙,各四两)"},{"name":"调胃承气汤","raw":"︰ 大黄(去皮,清酒洗,四两) 甘草(炙,二两) 芒硝(半升)"},{"name":"四逆汤","raw":"︰甘草(炙,二两) 干姜(一两半) 附子(生用,去皮,破八片,一枚)"}]},{"n":30,"jing":"taiyang","part":"太阳中","orig":"问曰︰「证象阳旦，按法治之而增剧，厥逆、咽中干、两胫拘急而谵语。师曰言夜半手足当温，两脚当伸。后如师言，何以知此?」答曰︰「寸口脉浮而大；浮为风，大为虚，风则生微热，虚则两胫挛。病形象桂枝，因加附子参其间，增桂令汗出，附子温经，亡阳故也。厥逆、咽中干、烦躁、阳明内结、谵语烦乱，更饮甘草干姜汤，夜半阳气还，两足当热。胫尚微拘急，重与芍药甘草汤，尔乃胫伸；以承气汤微溏，则止其谵语，故知病可愈。","formulas":[]},{"n":31,"jing":"taiyang","part":"太阳中","orig":"太阳病，项背强几几、无汗、恶风，葛根汤主之。","formulas":[{"name":"葛根汤","raw":"葛根(四两) 麻黄(去节,三两) 桂枝(去皮,二两) 生姜(切,三两) 甘草(炙,二两) 芍药(二两) 大枣(擘,十二枚)"}]},{"n":32,"jing":"taiyang","part":"太阳中","orig":"太阳与阳明合病者，必自下利，葛根汤主之。","formulas":[]},{"n":33,"jing":"taiyang","part":"太阳中","orig":"太阳与阳明合病，不下利，但呕者，葛根加半夏汤主之。","formulas":[{"name":"葛根加半夏汤","raw":"葛根四两 麻黄三两,去节 甘草二两,炙 芍药二两 桂枝二两,去皮 生姜二两,切 半夏半升,洗 大枣十二枚,擘"}]},{"n":34,"jing":"taiyang","part":"太阳中","orig":"太阳病，桂枝证，医反下之，利遂不止。脉促者，表未解也。喘而汗出者，葛根黄芩黄连汤主之。","formulas":[{"name":"葛根黄芩黄连汤","raw":"葛根半斤 甘草二两,炙 黄芩三两 黄连三两"}]},{"n":35,"jing":"taiyang","part":"太阳中","orig":"太阳病，头痛，发热，身疼，腰痛，骨节疼痛，恶风，无汗而喘者，麻黄汤主之。","formulas":[{"name":"麻黄汤","raw":"麻黄三两,去节 桂枝二两,去皮 甘草一两,炙 杏仁七十个,去皮尖"}]},{"n":36,"jing":"taiyang","part":"太阳中","orig":"太阳与阳明合病，喘而胸满者，不可下，宜麻黄汤。","formulas":[]},{"n":37,"jing":"taiyang","part":"太阳中","orig":"太阳病，十日已去，脉浮细而嗜卧者，外已解也。设胸满脇痛者，与小柴胡汤；脉但浮者，与麻黄汤。","formulas":[]},{"n":38,"jing":"taiyang","part":"太阳中","orig":"太阳中风，脉浮紧，发热恶寒，身疼痛，不汗出而烦躁者，大青龙汤主之。若脉微弱，汗出恶风者，不可服之，服之则厥逆，筋惕肉𥆧，此为逆也。","formulas":[{"name":"大青龙汤","raw":"麻黄六两,去节 桂枝二两,去皮 甘草二两,炙 杏仁四十枚,去皮尖 生姜三两,切 大枣十枚,擘 石膏如鸡子大,碎"}]},{"n":39,"jing":"taiyang","part":"太阳中","orig":"伤寒脉浮缓，身不疼，但重，乍有轻时，无少阴证者，大青龙汤发之。","formulas":[]},{"n":40,"jing":"taiyang","part":"太阳中","orig":"伤寒表不解，心下有水气，干呕，发热而欬，或渴，或利，或噎，或小便不利，少腹满，或喘者，小青龙汤主之。","formulas":[{"name":"小青龙汤","raw":"麻黄去节 芍药 细辛 干姜 甘草炙 桂枝去皮,各三两 五味子半升 半夏半升,洗"}]},{"n":41,"jing":"taiyang","part":"太阳中","orig":"伤寒心下有水气，欬而微喘，发热不渴。服汤已，渴者，此寒去欲解也。小青龙汤主之。","formulas":[]},{"n":42,"jing":"taiyang","part":"太阳中","orig":"太阳病，外证未解，脉浮弱者，当以汗解，宜桂枝汤。","formulas":[]},{"n":43,"jing":"taiyang","part":"太阳中","orig":"太阳病，下之微喘者，表未解故也，桂枝加厚朴杏子汤主之。","formulas":[{"name":"桂枝加厚朴杏子汤","raw":"桂枝三两,去皮 甘草二两,炙 生姜三两,切 芍药三两 大枣十二枚,擘 厚朴二两,炙,去皮 杏仁五十枚,去皮尖"}]},{"n":44,"jing":"taiyang","part":"太阳中","orig":"太阳病，外证未解，不可下也，下之为逆。欲解外者，宜桂枝汤。","formulas":[]},{"n":45,"jing":"taiyang","part":"太阳中","orig":"太阳病，先发汗不解，而复下之，脉浮者不愈。浮为在外，而反下之，故令不愈。今脉浮，故在外，当须解外则愈，宜桂枝汤。","formulas":[]},{"n":46,"jing":"taiyang","part":"太阳中","orig":"太阳病，脉浮紧，无汗，发热，身疼痛，八九日不解，表证仍在，此当发其汗。服药已微除，其人发烦目瞑，剧者必衄，衄乃解。所以然者，阳气重故也，麻黄汤主之。","formulas":[]},{"n":47,"jing":"taiyang","part":"太阳中","orig":"太阳病，脉浮紧，发热，身无汗，自衄者愈。","formulas":[]},{"n":48,"jing":"taiyang","part":"太阳中","orig":"二阳并病，太阳初得病时，发其汗，汗先出不彻，因转属阳明，续自微汗出，不恶寒。若太阳病证不罢者，不可下，下之为逆，如此可小发汗。设面色缘缘正赤者，阳气怫郁在表，当解之，熏之。若发汗不彻不足言，阳气怫郁不得越，当汗不汗，其人躁烦，不知痛处，乍在腹中，乍在四肢，按之不可得，其人短气但坐，以汗出不彻故也。更发汗则愈，何以知汗出不彻?以脉濇故知也。","formulas":[]},{"n":49,"jing":"taiyang","part":"太阳中","orig":"脉浮数者，法当汗出而愈。若下之，身重心悸者，不可发汗，当自汗出乃解。所以然者，尺中脉微，此里虚。须表里实，津液自和，便自汗出愈。","formulas":[]},{"n":50,"jing":"taiyang","part":"太阳中","orig":"脉浮紧者，法当身疼痛，宜以汗解之，假令尺中迟者，不可发汗，何以知然?以荣气不足，血少故也。","formulas":[]},{"n":51,"jing":"taiyang","part":"太阳中","orig":"脉浮者，病在表，可发汗，宜麻黄汤。","formulas":[]},{"n":52,"jing":"taiyang","part":"太阳中","orig":"脉浮而数者，可发汗，宜麻黄汤。","formulas":[]},{"n":53,"jing":"taiyang","part":"太阳中","orig":"病常自汗出者，此为荣气和，荣气和者，外不谐，以卫气不共荣气谐和故尔。以荣行脉中，卫行脉外，复发其汗，荣卫和则愈，宜桂枝汤。","formulas":[]},{"n":54,"jing":"taiyang","part":"太阳中","orig":"病人藏无他病，时发热、自汗出而不愈者，此卫气不和也。先其时发汗则愈，宜桂枝汤。","formulas":[]},{"n":55,"jing":"taiyang","part":"太阳中","orig":"伤寒脉浮紧，不发汗，因致衄者，麻黄汤主之。","formulas":[]},{"n":56,"jing":"taiyang","part":"太阳中","orig":"伤寒不大便六七日，头痛有热者，与承气汤；其小便清者，知不在里，仍在表也，当须发汗，若头痛者，必衄，宜桂枝汤。","formulas":[]},{"n":57,"jing":"taiyang","part":"太阳中","orig":"伤寒发汗已解，半日许复烦，脉浮数者，可更发汗，宜桂枝汤。","formulas":[]},{"n":58,"jing":"taiyang","part":"太阳中","orig":"凡病，若发汗，若吐，若下，若亡血，亡津液，阴阳自和者，必自愈。","formulas":[]},{"n":59,"jing":"taiyang","part":"太阳中","orig":"大下之后，复发汗，小便不利者，亡津液故也。勿治之，得小便利，必自愈。","formulas":[]},{"n":60,"jing":"taiyang","part":"太阳中","orig":"下之后，复发汗，必振寒，脉微细。所以然者，以内外俱虚故也。","formulas":[]},{"n":61,"jing":"taiyang","part":"太阳中","orig":"下之后，复发汗，昼日烦躁不得眠，夜而安静，不呕不渴，无表证，脉沉微，身无大热者，干姜附子汤主之。","formulas":[{"name":"干姜附子汤","raw":"干姜一两 附子一枚,生用,去皮,切八片"}]},{"n":62,"jing":"taiyang","part":"太阳中","orig":"发汗后，身疼痛，脉沉迟者，桂枝加芍药生姜各一两，人参三两新加汤主之。桂枝加芍药生姜各一两人参三两新加汤方桂枝三两，去皮芍药四两甘草二两，炙人参三两大枣十二枚，擘生姜四两右六味，以水一斗二升，煮取三升，去滓，温服一升。本云：桂枝汤，今加芍药、生姜、人参。","formulas":[]},{"n":63,"jing":"taiyang","part":"太阳中","orig":"发汗后，不可更行桂枝汤，汗出而喘，无大热者，可与麻黄杏仁甘草石膏汤。","formulas":[{"name":"麻黄杏仁甘草石膏汤","raw":"麻黄四两,去节 杏仁五十个,去皮尖 甘草二两,炙 石膏半斤,碎、绵裹"}]},{"n":64,"jing":"taiyang","part":"太阳中","orig":"发汗过多，其人叉手自冒心，心下悸，欲得按者，桂枝甘草汤主之。","formulas":[{"name":"桂技甘草汤","raw":"桂枝四两,去皮 甘草二两,炙"}]},{"n":65,"jing":"taiyang","part":"太阳中","orig":"发汗后，其人脐下悸者，欲作奔豚，茯苓桂枝甘草大枣汤主之。","formulas":[{"name":"茯苓桂枝甘草大枣汤","raw":"茯苓半斤 桂枝四两,去皮 甘草二两,炙 大枣十五枚,擘"}]},{"n":66,"jing":"taiyang","part":"太阳中","orig":"发汗后，腹胀满者，厚朴生姜半夏甘草人参汤主之。","formulas":[{"name":"厚朴生姜半夏甘草人参汤","raw":"厚朴半斤,炙,去皮 生姜半斤,切 半夏半升,洗 甘草二两,炙 人参一两"}]},{"n":67,"jing":"taiyang","part":"太阳中","orig":"伤寒，若吐若下后，心下逆满，气上冲胸，起则头眩，脉沉紧，发汗则动经，身为振振摇者，茯苓桂枝白术甘草汤主之。","formulas":[{"name":"茯苓桂枝白术甘草汤","raw":"茯苓四两 桂枝三两,去皮 白术 甘草炙,各二两"}]},{"n":68,"jing":"taiyang","part":"太阳中","orig":"发汗，病不解，反恶寒者，虚故也，芍药甘草附子汤主之。","formulas":[{"name":"芍药甘草附子汤","raw":"芍药 甘草各三两,炙 附子一枚,炮,去皮,破八片"}]},{"n":69,"jing":"taiyang","part":"太阳中","orig":"发汗，若下之，病仍不解，烦躁者，茯苓四逆汤主之。","formulas":[{"name":"茯苓四逆汤","raw":"茯苓四两 人参一两 附子一枚,生用,去皮,破八片 甘草二两,炙 干姜一两半"}]},{"n":70,"jing":"taiyang","part":"太阳中","orig":"发汗后恶寒者，虚故也。不恶寒但热者，实也。当和胃气，与调胃承气汤。","formulas":[]},{"n":71,"jing":"taiyang","part":"太阳中","orig":"太阳病，发汗后，大汗出，胃中干，烦躁不得眠，欲得饮水者，少少与饮之，令胃气和则愈。若脉浮，小便不利，微热消渴者，五苓散主之。","formulas":[{"name":"五苓散","raw":"猪苓十八铢,去皮 泽泻一两六铢 白术十八铢 茯苓十八铢 桂枝半两,去皮"}]},{"n":72,"jing":"taiyang","part":"太阳中","orig":"发汗已，脉浮数，烦渴者，五苓散主之。","formulas":[]},{"n":73,"jing":"taiyang","part":"太阳中","orig":"伤寒汗出而渴者，五苓散主之；不渴者，茯苓甘草汤主之。","formulas":[{"name":"茯苓甘草汤","raw":"茯苓二两 桂枝二两,去皮 甘草一两,炙 生姜三两,切"}]},{"n":74,"jing":"taiyang","part":"太阳中","orig":"中风发热，六七日不解而烦，有表里证，渴欲饮水，水入则吐者，名曰水逆，五苓散主之。","formulas":[]},{"n":75,"jing":"taiyang","part":"太阳中","orig":"未持脉时，病人手叉自冒心，师因教试令欬，而不欬者，此必两耳聋无闻也。所以然者，以重发汗，虚，故如此。发汗后，饮水多，必喘；以水灌之，亦喘。","formulas":[]},{"n":76,"jing":"taiyang","part":"太阳中","orig":"发汗后，水药不得入口，为逆；若更发汗，必吐下不止。发汗吐下后，虚烦不得眠，若剧者，必反复颠倒，心中懊𢙐，栀子豉汤主之。若少气者，栀子甘草豉汤主之；若呕者，栀子生姜豉汤主之。","formulas":[{"name":"栀子豉汤","raw":"栀子十四个,擘 香豉四合,绵裹"},{"name":"栀子甘草豉汤","raw":"栀子十四个,擘 甘草二两,炙 香豉四合,绵裹"},{"name":"栀子生姜豉汤","raw":"栀子十四个,擘 生姜五两,切 香豉四合,绵裹"}]},{"n":77,"jing":"taiyang","part":"太阳中","orig":"发汗，若下之，而烦热，胸中窒者，栀子豉汤主之。","formulas":[]},{"n":78,"jing":"taiyang","part":"太阳中","orig":"伤寒五六日，大下之后，身热不去，心中结痛者，未欲解也，栀子豉汤主之。","formulas":[]},{"n":79,"jing":"taiyang","part":"太阳中","orig":"伤寒下后，心烦腹满，卧起不安者，栀子厚朴汤主之。","formulas":[{"name":"栀子厚朴汤","raw":"栀子十四个,擘 厚朴四两,炙,去皮 枳实四枚,水浸,炙令黄"}]},{"n":80,"jing":"taiyang","part":"太阳中","orig":"伤寒，医以丸药大下之，身热不去，微烦者，栀子干姜汤主之。","formulas":[{"name":"栀子干姜汤","raw":"栀子十四个,擘 干姜二两"}]},{"n":81,"jing":"taiyang","part":"太阳中","orig":"凡用栀子汤，病人旧微溏者，不可与服之。","formulas":[]},{"n":82,"jing":"taiyang","part":"太阳中","orig":"太阳病发汗，汗出不解，其人仍发热，心下悸，头眩，身𥆧动，振振欲擗地者，真武汤主之。","formulas":[{"name":"真武汤","raw":"茯苓 芍药 生姜切,各三两 白术二两 附子一枚,炮,去皮,破八片"}]},{"n":83,"jing":"taiyang","part":"太阳中","orig":"咽喉干燥者，不可发汗。","formulas":[]},{"n":84,"jing":"taiyang","part":"太阳中","orig":"淋家，不可发汗，发汗必便血。","formulas":[]},{"n":85,"jing":"taiyang","part":"太阳中","orig":"疮家，虽身疼痛，不可发汗，汗出则痉。","formulas":[]},{"n":86,"jing":"taiyang","part":"太阳中","orig":"衄家，不可发汗，汗出必额上陷，脉急紧，直视不能眴，不得眠。","formulas":[]},{"n":87,"jing":"taiyang","part":"太阳中","orig":"亡血家，不可发汗，发汗则寒栗而振。","formulas":[]},{"n":88,"jing":"taiyang","part":"太阳中","orig":"汗家，重发汗，必恍惚心乱，小便已阴疼，与禹余粮丸。禹余粮方阙。","formulas":[]},{"n":89,"jing":"taiyang","part":"太阳中","orig":"病人有寒，复发汗，胃中冷，必吐蚘。","formulas":[]},{"n":90,"jing":"taiyang","part":"太阳中","orig":"本发汗，而复下之，此为逆也；若先发汗，治不为逆。本先下之，而反汗之，为逆；若先下之，治不为逆。","formulas":[]},{"n":91,"jing":"taiyang","part":"太阳中","orig":"伤寒，医下之，续得下利清谷不止，身疼痛者，急当救里；后身疼痛，清便自调者，急当救表。救里宜四逆汤，救表宜桂枝汤。","formulas":[]},{"n":92,"jing":"taiyang","part":"太阳中","orig":"病发热，头痛，脉反沉，若不差，身体疼痛，当救其里，宜四逆汤。","formulas":[]},{"n":93,"jing":"taiyang","part":"太阳中","orig":"太阳病，先下而不愈，因复发汗，以此表里俱虚，其人因致冒。冒家汗出自愈。所以然者，汗出表和故也。里未和，然后复下之。","formulas":[]},{"n":94,"jing":"taiyang","part":"太阳中","orig":"太阳病未解，脉阴阳俱停，必先振栗汗出而解。但阳脉微者，先汗出而解；但阴脉微者，下之而解。若欲下之，宜调胃承气汤。","formulas":[]},{"n":95,"jing":"taiyang","part":"太阳中","orig":"太阳病，发热汗出者，此为荣弱卫强，故使汗出。欲救邪风者，宜桂枝汤。","formulas":[]},{"n":96,"jing":"taiyang","part":"太阳中","orig":"伤寒五六日，中风，往来寒热，胸脇苦满，嘿嘿不欲饮食，心烦喜呕。或胸中烦而不呕，或渴，或腹中痛，或脇下痞鞕，或心下悸、小便不利，或不渴、身有微热，或欬者，小柴胡汤主之。","formulas":[{"name":"小柴胡汤","raw":"柴胡半斤 黄芩三两 人参三两 半夏半升,洗 甘草炙 生姜切,各三两 大枣十二枚,擘"}]},{"n":97,"jing":"taiyang","part":"太阳中","orig":"血弱气尽，腠理开，邪气因入，与正气相搏，结于脇下，正邪分争，往来寒热，休作有时，嘿嘿不欲饮食，藏府相连，其痛必下，邪高痛下，故使呕也，小柴胡汤主之。服柴胡汤已，渴者属阳明，以法治之。","formulas":[]},{"n":98,"jing":"taiyang","part":"太阳中","orig":"得病六七日，脉迟浮弱，恶风寒，手足温，医二三下之，不能食而脇下满痛，面目及身黄，颈项强，小便难者，与柴胡汤，后必下重。本渴饮水而呕者，柴胡不中与也，食谷者哕。","formulas":[]},{"n":99,"jing":"taiyang","part":"太阳中","orig":"伤寒四五日，身热，恶风，颈项强，脇下满，手足温而渴者，小柴胡汤主之。","formulas":[]},{"n":100,"jing":"taiyang","part":"太阳中","orig":"伤寒，阳脉濇，阴脉弦，法当腹中急痛，先与小建中汤，不差者，与小柴胡汤主之。","formulas":[{"name":"小建中汤","raw":"桂枝三两,去皮 甘草二两,炙 大枣二十枚,擘 芍药六两 生姜三两,切 胶饴一升"}]},{"n":101,"jing":"taiyang","part":"太阳中","orig":"伤寒中风，有柴胡证，但见一证便是，不必悉具。凡柴胡汤病证而下之，若柴胡证不罢者，复与柴胡汤，必蒸蒸而振，却复发热汗出而解。","formulas":[]},{"n":102,"jing":"taiyang","part":"太阳中","orig":"伤寒二三日，心中悸而烦者，小建中汤主之。","formulas":[]},{"n":103,"jing":"taiyang","part":"太阳中","orig":"太阳病，过经十余日，反二三下之。后四五日，柴胡证仍在者，先与小柴胡汤；呕不止，心下急，郁郁微烦者，为未解也，与大柴胡汤下之则愈。","formulas":[{"name":"大柴胡汤","raw":"柴胡半斤 黄芩三两 芍药三两 半夏半升,洗 生姜五两,切 枳实四枚,炙 大枣十二枚,擘"}]},{"n":104,"jing":"taiyang","part":"太阳中","orig":"伤寒十三日不解，胸脇满而呕，日晡所发潮热，已而微利。此本柴胡证，下之以不得利，今反利者，知医以丸药下之，此非其治也。潮热者，实也。先宜服小柴胡汤以解外，后以柴胡加芒硝汤主之。","formulas":[{"name":"柴胡加芒硝汤","raw":"柴胡二两十六铢 黄芩一两 人参一两 甘草一两,炙 生姜一两,切 半夏二十铢,本云五枚,洗 大枣四枚,擘 芒硝二两"}]},{"n":105,"jing":"taiyang","part":"太阳中","orig":"伤寒十三日，过经，谵语者，以有热也，当以汤下之。若小便利者，大便当鞕，而反下利，脉调和者，知医以丸药下之，非其治也。若自下利者，脉当微厥，今反和者，此为内实也，调胃承气汤主之。","formulas":[]},{"n":106,"jing":"taiyang","part":"太阳中","orig":"太阳病不解，热结膀胱，其人如狂，血自下，下者愈。其外不解者，尚未可攻，当先解其外。外解已，但少腹急结者，乃可攻之，宜桃核承气汤。","formulas":[{"name":"桃核承气汤","raw":"桃仁五十个,去皮尖 大黄四两 桂枝二两,去皮 甘草二两,炙 芒硝二两"}]},{"n":107,"jing":"taiyang","part":"太阳中","orig":"伤寒八九日，下之，胸满烦惊，小便不利，谵语，一身尽重，不可转侧者，柴胡加龙骨牡蛎汤主之。","formulas":[{"name":"柴胡加龙骨牡蛎汤","raw":"柴胡四两 龙骨 黄芩 生姜切 铅丹 人参 桂枝去皮 茯苓各一两半 半夏二合半,洗 大黄二两 牡蛎一两半,熬 大枣六枚,擘"}]},{"n":108,"jing":"taiyang","part":"太阳中","orig":"伤寒，腹满，谵语，寸口脉浮而紧，此肝乘脾也，名曰纵。刺期门。","formulas":[]},{"n":109,"jing":"taiyang","part":"太阳中","orig":"伤寒发热，啬啬恶寒，大渴欲饮水，其腹必满，自汗出，小便利，其病欲解，此肝乘肺也，名曰横。刺期门。","formulas":[]},{"n":110,"jing":"taiyang","part":"太阳中","orig":"太阳病二日，反躁，凡熨其背而大汗出，大热入胃，胃中水竭，躁烦，必发谵语。十余日，振栗，自下利者，此为欲解也。故其汗从腰以下不得汗，欲小便不得，反呕，欲失溲，足下恶风，大便鞕，小便当数而反不数及不多，大便已，头卓然而痛，其人足心必热，谷气下流故也。","formulas":[]},{"n":111,"jing":"taiyang","part":"太阳中","orig":"太阳病中风，以火劫发汗，邪风被火热，血气流溢，失其常度。两阳相熏灼，其身发黄。阳盛则欲衄，阴虚小便难。阴阳俱虚竭，身体则枯燥，但头汗出，剂颈而还，腹满，微喘，口干咽烂，或不大便，久则谵语，甚者至哕，手足躁扰，捻衣摸床，小便利者，其人可治。","formulas":[]},{"n":112,"jing":"taiyang","part":"太阳中","orig":"伤寒，脉浮，医以火迫劫之，亡阳，必惊狂，卧起不安者，桂枝去芍药加蜀漆牡蛎龙骨救逆汤主之。桂枝去芍药加蜀漆牡蛎龙骨救逆汤方桂枝三两，去皮甘草二两，炙生姜三两，切大枣十二枚，擘牡蛎五两，熬蜀漆三两，洗去腥龙骨四两右七味，以水一斗二升，先煮蜀漆减二升，内诸药，煮取三升，去滓，温服一升。本云：桂枝汤，今去芍药，加蜀漆、牡蛎、龙骨。","formulas":[]},{"n":113,"jing":"taiyang","part":"太阳中","orig":"形作伤寒，其脉不弦紧而弱，弱者必渴，被火必谵语，弱者发热脉浮，解之当汗出愈。","formulas":[]},{"n":114,"jing":"taiyang","part":"太阳中","orig":"太阳病，以火熏之，不得汗，其人必躁。到经不解，必清血，名为火邪。","formulas":[]},{"n":115,"jing":"taiyang","part":"太阳中","orig":"脉浮，热甚，而反灸之，此为实，实以虚治，因火而动，必咽燥，吐血。","formulas":[]},{"n":116,"jing":"taiyang","part":"太阳中","orig":"微数之脉，慎不可灸。因火为邪，则为烦逆，追虚逐实，血散脉中，火气虽微，内攻有力，焦骨伤筋，血难复也。脉浮，宜以汗解。用火灸之，邪无从出，因火而盛，病从腰以下必重而痹，名火逆也。欲自解者，必当先烦，烦乃有汗而解。何以知之?脉浮，故知汗出解。","formulas":[]},{"n":117,"jing":"taiyang","part":"太阳中","orig":"烧针令其汗，针处被寒，核起而赤者，必发奔豚。气从少腹上冲心者，灸其核上各一壮，与桂枝加桂汤，更加桂二两也。","formulas":[{"name":"桂枝加桂汤","raw":"桂枝五两,去皮 芍药三两 生姜三两,切 甘草二两,炙 大枣十二枚,擘"}]},{"n":118,"jing":"taiyang","part":"太阳中","orig":"火逆下之，因烧针烦躁者，桂枝甘草龙骨牡蛎汤主之。","formulas":[{"name":"桂枝甘草龙骨牡蛎汤","raw":"桂枝一两,去皮 甘草二两,炙 牡蛎二两,熬 龙骨二两"}]},{"n":119,"jing":"taiyang","part":"太阳中","orig":"太阳伤寒者，加温针，必惊也。","formulas":[]},{"n":120,"jing":"taiyang","part":"太阳中","orig":"太阳病，当恶寒发热，今自汗出，反不恶寒发热，关上脉细数者，以医吐之过也。一二日吐之者，腹中饥，口不能食；三四日吐之者，不喜糜粥，欲食冷食，朝食暮吐，以医吐之所致也，此为小逆。","formulas":[]},{"n":121,"jing":"taiyang","part":"太阳中","orig":"太阳病吐之，但太阳病当恶寒，今反不恶寒，不欲近衣，此为吐之内烦也。","formulas":[]},{"n":122,"jing":"taiyang","part":"太阳中","orig":"病人脉数，数为热，当消谷引食，而反吐者，此以发汗，令阳气微，膈气虚，脉乃数也。数为客热，不能消谷，以胃中虚冷，故吐也。","formulas":[]},{"n":123,"jing":"taiyang","part":"太阳中","orig":"太阳病，过经十余日，心下温温欲吐，而胸中痛，大便反溏，腹微满，郁郁微烦，先此时自极吐下者，与调胃承气汤。若不尔者，不可与。但欲呕，胸中痛，微溏者，此非柴胡汤证，以呕，故知极吐下也。","formulas":[]},{"n":124,"jing":"taiyang","part":"太阳中","orig":"太阳病，六七日表证仍在，脉微而沉，反不结胸，其人发狂者，以热在下焦，少腹当鞕满，小便自利者，下血乃愈。所以然者，以太阳随经，瘀热在里故也。抵当汤主之。","formulas":[{"name":"抵当汤","raw":"水蛭熬 虻虫各三十个,去翅足,熬 桃仁二十个,去皮尖 大黄三两,酒洗"}]},{"n":125,"jing":"taiyang","part":"太阳中","orig":"太阳病，身黄，脉沉结，少腹鞕，小便不利者，为无血也。小便自利，其人如狂者，血证谛也，抵当汤主之。","formulas":[]},{"n":126,"jing":"taiyang","part":"太阳中","orig":"伤寒有热，少腹满，应小便不利，今反利者，为有血也，当下之，不可余药，宜抵当丸。","formulas":[{"name":"抵当丸","raw":"水蛭二十个,熬 虻虫二十个,去翅足,熬 桃仁二十五个,去皮尖 大黄三两"}]},{"n":127,"jing":"taiyang","part":"太阳中","orig":"太阳病，小便利者，以饮水多，必心下悸，小便少者，必苦里急也。","formulas":[]},{"n":128,"jing":"taiyang","part":"太阳中","orig":"问曰：病有结胸，有藏结，其状如何?按之痛，寸脉浮，关脉沉，名曰结胸也。","formulas":[]},{"n":129,"jing":"taiyang","part":"太阳中","orig":"何谓藏结?答曰：如结胸状，饮食如故，时时下利，寸脉浮，关脉小细沉紧，名曰藏结。舌上白胎滑者，难治。","formulas":[]},{"n":130,"jing":"taiyang","part":"太阳中","orig":"藏结无阳证，不往来寒热，其人反静，舌上胎滑者，不可攻也。","formulas":[]},{"n":131,"jing":"taiyang","part":"太阳下","orig":"病发于阳，而反下之，热入因作结胸；病发于阴，而反下之，因作痞也。所以成结胸者，以下之太早故也。结胸者，项亦强，如柔痉状，下之则和，宜大陷胸丸。","formulas":[{"name":"大陷胸丸","raw":"大黄半斤 葶苈子半升,熬 芒硝半升 杏仁半升,去皮尖,熬黑"}]},{"n":132,"jing":"taiyang","part":"太阳下","orig":"结胸证，其脉浮大者，不可下，下之则死。","formulas":[]},{"n":133,"jing":"taiyang","part":"太阳下","orig":"结胸证悉具，烦躁者亦死。","formulas":[]},{"n":134,"jing":"taiyang","part":"太阳下","orig":"太阳病，脉浮而动数，浮则为风，数则为热，动则为痛，数则为虚。头痛发热，微盗汗出，而反恶寒者，表未解也，医反下之，动数变迟，膈内拒痛，胃中空虚，客气动膈，短气躁烦，心中懊𢙐，阳气内陷，心下因鞕，则为结胸，大陷胸汤主之。若不结胸，但头汗出，余处无汗，剂颈而还，小便不利，身必发黄。","formulas":[{"name":"大陷胸汤","raw":"大黄六两,去皮 芒硝一升 甘遂一钱匕"}]},{"n":135,"jing":"taiyang","part":"太阳下","orig":"伤寒六七日，结胸热实，脉沉而紧，心下痛，按之石鞕者，大陷胸汤主之。","formulas":[]},{"n":136,"jing":"taiyang","part":"太阳下","orig":"伤寒十余日，热结在里，复往来寒热者，与大柴胡汤；但结胸，无大热者，此为水结在胸脇也，但头微汗出者，大陷胸汤主之。","formulas":[]},{"n":137,"jing":"taiyang","part":"太阳下","orig":"太阳病，重发汗而复下之，不大便五六日，舌上燥而渴，日晡所小有潮热，从心下至少腹鞕满而痛，不可近者，大陷胸汤主之。","formulas":[]},{"n":138,"jing":"taiyang","part":"太阳下","orig":"小结胸病，正在心下，按之则痛，脉浮滑者，小陷胸汤主之。","formulas":[{"name":"小陷胸汤","raw":"黄连一两 半夏半升,洗 栝蒌实大者一枚"}]},{"n":139,"jing":"taiyang","part":"太阳下","orig":"太阳病，二三日，不能卧，但欲起，心下必结，脉微弱者，此本有寒分也。反下之，若利止，必作结胸；未止者，四日复下之，此作协热利也。","formulas":[]},{"n":140,"jing":"taiyang","part":"太阳下","orig":"太阳病，下之，其脉促，不结胸者，此为欲解也；脉浮者，必结胸；脉紧者，必咽痛；脉弦者，必两脇拘急；脉细数者，头痛未止；脉沉紧者，必欲呕；脉沉滑者，协热利；脉浮滑者，必下血。","formulas":[]},{"n":141,"jing":"taiyang","part":"太阳下","orig":"病在阳，应以汗解之，反以冷水潠之，若灌之，其热被劫，不得去，弥更益烦，肉上粟起，意欲饮水，反不渴者，服文蛤散；若不差者，与五苓散。本条前段参别本加入。寒实结胸，无热证者，与三物小陷胸汤，白散亦可服考《金匮玉函经》、《千金翼方》均无“陷胸汤”及“亦可服”六字。","formulas":[{"name":"文蛤散","raw":"文蛤五两"},{"name":"三物白散","raw":"桔梗三分 巴豆一分,去皮心,熬黑,研如脂 贝母三分"}]},{"n":142,"jing":"taiyang","part":"太阳下","orig":"太阳与少阳并病，头项强痛，或眩冒，时如结胸，心下痞鞕者，当刺大椎第一间、肺俞、肝俞，慎不可发汗，发汗则谵语、脉弦，五日谵语不止，当刺期门。","formulas":[]},{"n":143,"jing":"taiyang","part":"太阳下","orig":"妇人中风，发热恶寒，经水适来，得之七八日，热除而脉迟身凉，胸脇下满，如结胸状，谵语者，此为热入血室也。当刺期门，随其实而取之。","formulas":[]},{"n":144,"jing":"taiyang","part":"太阳下","orig":"妇人中风，七八日续得寒热，发作有时，经水适断者，此为热入血室，其血必结，故使如疟状，发作有时，小柴胡汤主之。","formulas":[]},{"n":145,"jing":"taiyang","part":"太阳下","orig":"妇人伤寒，发热，经水适来，昼日明了，暮则谵语，如见鬼状，此为热入血室，无犯胃气及上二焦，必自愈。","formulas":[]},{"n":146,"jing":"taiyang","part":"太阳下","orig":"伤寒六七日，发热，微恶寒，支节烦疼，微呕，心下支结，外证未去者，柴胡桂枝汤主之。","formulas":[{"name":"柴胡桂枝汤","raw":"桂枝一两半,去皮 黄芩一两半 人参一两半 甘草一两,炙 半夏二合半,洗 芍药一两半 大枣六枚,擘 生姜一两半,切 柴胡四两"}]},{"n":147,"jing":"taiyang","part":"太阳下","orig":"伤寒五六日，已发汗而复下之，胸脇满微结，小便不利，渴而不呕，但头汗出，往来寒热，心烦者，此为未解也，柴胡桂枝干姜汤主之。","formulas":[{"name":"柴胡桂枝干姜汤","raw":"柴胡半斤 桂枝三两,去皮 干姜二两 栝蒌根四两 黄芩三两 牡蛎二两,熬 甘草二两,炙"}]},{"n":148,"jing":"taiyang","part":"太阳下","orig":"伤寒五六日，头汗出，微恶寒，手足冷，心下满，口不欲食，大便鞕，脉细者，此为阳微结，必有表，复有里也。脉沉，亦在里也。汗出，为阳微。假令纯阴结，不得复有外证，悉入在里，此为半在里半在外也。脉虽沉紧，不得为少阴病。所以然者，阴不得有汗，今头汗出，故知非少阴也。可与小柴胡汤，设不了了者，得屎而解。","formulas":[]},{"n":149,"jing":"taiyang","part":"太阳下","orig":"伤寒五六日，呕而发热者，柴胡汤证具，而以他药下之，柴胡证仍在者，复与柴胡汤。此虽已下之，不为逆，必蒸蒸而振，却发热汗出而解。若心下满而鞕痛者，此为结胸也，大陷胸汤主之。但满而不痛者，此为痞，柴胡不中与之，宜半夏泻心汤。","formulas":[{"name":"半夏泻心汤","raw":"半夏半升,洗 黄芩 干姜 人参 甘草炙,各三两 黄连一两 大枣十二枚,擘"}]},{"n":150,"jing":"taiyang","part":"太阳下","orig":"太阳少阳并病，而反下之，成结胸，心下鞕，下利不止，水浆不下，其人心烦。","formulas":[]},{"n":151,"jing":"taiyang","part":"太阳下","orig":"脉浮而紧，而复下之，紧反入里，则作痞，按之自濡，但气痞耳。","formulas":[]},{"n":152,"jing":"taiyang","part":"太阳下","orig":"太阳中风，下利，呕逆，表解者，乃可攻之。其人漐漐汗出，发作有时，头痛，心下痞鞕满，引脇下痛，干呕，短气，汗出不恶寒者，此表解里未和也，十枣汤主之。","formulas":[{"name":"十枣汤","raw":"芫花熬 甘遂 大戟"}]},{"n":153,"jing":"taiyang","part":"太阳下","orig":"太阳病，医发汗，遂发热恶寒，因复下之，心下痞，表里俱虚，阴阳气并竭，无阳则阴独，复加烧针，因胸烦。面色青黄，肤𥆧者，难治。今色微黄，手足温者，易愈。","formulas":[]},{"n":154,"jing":"taiyang","part":"太阳下","orig":"心下痞，按之濡，其脉关上浮者，大黄黄连泻心汤主之。","formulas":[{"name":"大黄黄连泻心汤","raw":"大黄二两 黄连一两"}]},{"n":155,"jing":"taiyang","part":"太阳下","orig":"心下痞，而复恶寒汗出者，附子泻心汤主之。","formulas":[{"name":"附子泻心汤","raw":"大黄二两 黄连一两 黄芩一两 附子一枚,炮,去皮,破,别煮取汁"}]},{"n":156,"jing":"taiyang","part":"太阳下","orig":"本以下之，故心下痞，与泻心汤，痞不解，其人渴而口燥，烦，小便不利者，五苓散主之。","formulas":[]},{"n":157,"jing":"taiyang","part":"太阳下","orig":"伤寒汗出，解之后，胃中不和，心下痞鞕，干噫食臭，脇下有水气，腹中雷鸣，下利者，生姜泻心汤主之。","formulas":[{"name":"生姜泻心汤","raw":"生姜四两,切 甘草三两,炙 人参三两 干姜一两 黄芩三两 半夏半升,洗 黄连一两 大枣十二枚,擘"}]},{"n":158,"jing":"taiyang","part":"太阳下","orig":"伤寒中风，医反下之，其人下利，日数十行，谷不化，腹中雷鸣，心下痞鞕而满，干呕，心烦不得安。医见心下痞，谓病不尽，复下之，其痞益甚，此非结热，但以胃中虚，客气上逆，故使鞕也，甘草泻心汤主之。","formulas":[{"name":"甘草泻心汤","raw":"甘草四两,炙 黄芩三两 半夏半升,洗 大枣十二枚,擘 黄连一两 干姜三两"}]},{"n":159,"jing":"taiyang","part":"太阳下","orig":"伤寒，服汤药，下利不止，心下痞鞕。服泻心汤已，复以他药下之，利不止。医以理中与之，利益甚。理中者，理中焦，此利在下焦，赤石脂禹余粮汤主之。复不止者，当利其小便。","formulas":[{"name":"赤石脂禹余粮汤","raw":"赤石脂一斤,碎 太一禹余粮一斤,碎"}]},{"n":160,"jing":"taiyang","part":"太阳下","orig":"伤寒吐下后，发汗，虚烦，脉甚微，八九日心下痞鞕，脇下痛，气上冲咽喉，眩冒，经脉动惕者，久而成痿。","formulas":[]},{"n":161,"jing":"taiyang","part":"太阳下","orig":"伤寒发汗，若吐若下，解后，心下痞鞕，噫气不除者，旋覆代赭汤主之。","formulas":[{"name":"旋覆代赭汤","raw":"旋覆花三两 人参二两 生姜五两 代赭一两 甘草三两,炙 半夏半升,洗 大枣十二枚,擘"}]},{"n":162,"jing":"taiyang","part":"太阳下","orig":"下后，不可更行桂枝汤，若汗出而喘，无大热者，可与麻黄杏仁甘草石膏汤。","formulas":[]},{"n":163,"jing":"taiyang","part":"太阳下","orig":"太阳病，外证未除，而数下之，遂协热而利，利下不止，心下痞鞕，表里不解者，桂枝人参汤主之。","formulas":[{"name":"桂枝人参汤","raw":"桂枝四两,别切 甘草四两,炙 白术三两 人参三两 干姜三两"}]},{"n":164,"jing":"taiyang","part":"太阳下","orig":"伤寒大下后，复发汗，心下痞，恶寒者，表未解也。不可攻痞，当先解表，表解乃可攻痞。解表宜桂枝汤，攻痞宜大黄黄连泻心汤。","formulas":[]},{"n":165,"jing":"taiyang","part":"太阳下","orig":"伤寒发热，汗出不解，心中痞鞕，呕吐而下利者，大柴胡汤主之。","formulas":[]},{"n":166,"jing":"taiyang","part":"太阳下","orig":"病如桂枝证，头不痛，项不强，寸脉微浮，胸中痞鞕，气上冲喉咽不得息者，此为胸有寒也，当吐之，宜瓜蒂散。","formulas":[{"name":"瓜蒂散","raw":"瓜蒂一分,熬黄 赤小豆一分"}]},{"n":167,"jing":"taiyang","part":"太阳下","orig":"病脇下素有痞，连在脐旁，痛引少腹，入阴筋者，此名藏结，死。","formulas":[]},{"n":168,"jing":"taiyang","part":"太阳下","orig":"伤寒若吐若下后，七八日不解，热结在里，表里俱热，时时恶风，大渴，舌上干燥而烦，欲饮水数升者，白虎加人参汤主之。","formulas":[]},{"n":169,"jing":"taiyang","part":"太阳下","orig":"伤寒无大热，口燥渴，心烦，背微恶寒者，白虎加人参汤主之。","formulas":[]},{"n":170,"jing":"taiyang","part":"太阳下","orig":"伤寒，脉浮，发热无汗，其表不解，不可与白虎汤；渴欲饮水，无表证者，白虎加人参汤主之。","formulas":[]},{"n":171,"jing":"taiyang","part":"太阳下","orig":"太阳少阳并病，心下鞕，颈项强而眩者，当刺大椎、肺俞、肝俞，慎勿下之。","formulas":[]},{"n":172,"jing":"taiyang","part":"太阳下","orig":"太阳与少阳合病，自下利者，与黄芩汤；若呕者，黄芩加半夏生姜汤主之。","formulas":[{"name":"黄芩汤","raw":"黄芩三两 芍药二两 甘草二两,炙 大枣十二枚,擘"},{"name":"黄芩加半夏生姜汤","raw":"黄芩三两 芍药二两 甘草二两,炙 大枣十二枚,擘 半夏半升,洗 生姜一两半,一方三两,切"}]},{"n":173,"jing":"taiyang","part":"太阳下","orig":"伤寒胸中有热，胃中有邪气，腹中痛，欲呕吐者，黄连汤主之。","formulas":[{"name":"黄连汤","raw":"黄连三两 甘草三两,炙 干姜三两 桂枝三两,去皮 人参二两 半夏半升,洗 大枣十二枚,擘"}]},{"n":174,"jing":"taiyang","part":"太阳下","orig":"伤寒八九日，风湿相搏，身体疼烦，不能自转侧，不呕不渴，脉浮虚而濇者，桂枝附子汤主之。若其人大便鞕，小便自利者，去桂加白术汤主之。","formulas":[{"name":"桂枝附子汤","raw":"桂枝四两,去皮 附子三枚,炮,去皮,破 生姜三两,切 甘草二两,炙 大枣十二枚,擘"},{"name":"去桂加白术汤","raw":"附子三枚,炮,去皮,破 白术四两 生姜三两,切 甘草二两,炙 大枣十二枚,擘"}]},{"n":175,"jing":"taiyang","part":"太阳下","orig":"风湿相搏，骨节疼烦，掣痛不得屈伸，近之则痛剧，汗出短气，小便不利，恶风不欲去衣，或身微肿者，甘草附子汤主之。","formulas":[{"name":"甘草附子汤","raw":"甘草二两,炙 附子二枚,炮,去皮,破 白术二两 桂枝四两,去皮"}]},{"n":176,"jing":"taiyang","part":"太阳下","orig":"伤寒，脉浮滑，此以表有热，里有寒，白虎汤主之。","formulas":[{"name":"白虎汤","raw":"知母六两 石膏一斤,碎 甘草二两,炙 粳米六合"}]},{"n":177,"jing":"taiyang","part":"太阳下","orig":"伤寒，脉结代，心动悸，炙甘草汤主之。","formulas":[{"name":"炙甘草汤","raw":"甘草四两,炙 生姜三两,切 人参二两 生地黄一斤 桂枝三两,去皮 阿胶二两 麦门冬半斤,去心 麻仁半升 大枣三十枚,擘"}]},{"n":178,"jing":"taiyang","part":"太阳下","orig":"脉按之来缓，时一止复来者，名曰结。又脉来动而中止，更来小数，中有还者反动，名曰结，阴也。脉来动而中止，不能自还，因而复动者，名曰代，阴也。得此脉者，必难治。","formulas":[]},{"n":179,"jing":"yangming","part":"阳明","orig":"问曰：病有太阳阳明，有正阳阳明，有少阳阳明，何谓也?答曰：太阳阳明者，脾约是也；正阳阳明者，胃家实是也；少阳阳明者，发汗利小便已，胃中燥烦实，大便难是也。","formulas":[]},{"n":180,"jing":"yangming","part":"阳明","orig":"阳明之为病，胃家实是也。","formulas":[]},{"n":181,"jing":"yangming","part":"阳明","orig":"问曰：何缘得阳明病?答曰：太阳病，若发汗，若下，若利小便，此亡津液，胃中干燥，因转属阳明。不更衣，内实，大便难者，此名阳明也。","formulas":[]},{"n":182,"jing":"yangming","part":"阳明","orig":"问曰：阳明病外证云何?答曰：身热，汗自出，不恶寒，反恶热也。","formulas":[]},{"n":183,"jing":"yangming","part":"阳明","orig":"问曰：病有得之一日，不发热而恶寒者，何也?答曰：虽得之一日，恶寒将自罢，即自汗出而恶热也。","formulas":[]},{"n":184,"jing":"yangming","part":"阳明","orig":"问曰：恶寒何故自罢?答曰：阳明居中，主土也，万物所归，无所复传，始虽恶寒，二日自止，此为阳明病也。","formulas":[]},{"n":185,"jing":"yangming","part":"阳明","orig":"本太阳，初得病时，发其汗，汗先出不彻，因转属阳明也。伤寒发热，无汗，呕不能食，而反汗出濈濈然者，是转属阳明也。","formulas":[]},{"n":186,"jing":"yangming","part":"阳明","orig":"伤寒三日，阳明脉大。","formulas":[]},{"n":187,"jing":"yangming","part":"阳明","orig":"伤寒脉浮而缓，手足自温者，是为系在太阴。太阴者，身当发黄，若小便自利者，不能发黄；至七八日，大便鞕者，为阳明病也。","formulas":[]},{"n":188,"jing":"yangming","part":"阳明","orig":"伤寒转系阳明者，其人濈然微汗出也。","formulas":[]},{"n":189,"jing":"yangming","part":"阳明","orig":"阳明中风，口苦咽干，腹满微喘，发热恶寒，脉浮而紧。若下之，则腹满，小便难也。","formulas":[]},{"n":190,"jing":"yangming","part":"阳明","orig":"阳明病，若能食，名中风；不能食，名中寒。","formulas":[]},{"n":191,"jing":"yangming","part":"阳明","orig":"阳明病，若中寒者，不能食，小便不利，手足濈然汗出，此欲作固瘕，必大便初鞕后溏。所以然者，以胃中冷，水谷不别故也。","formulas":[]},{"n":192,"jing":"yangming","part":"阳明","orig":"阳明病，初欲食，小便反不利，大便自调，其人骨节疼，翕翕如有热状，奄然发狂，濈然汗出而解者，此水不胜谷气，与汗共并，脉紧则愈。","formulas":[]},{"n":193,"jing":"yangming","part":"阳明","orig":"阳明病，欲解时，从申至戌上。","formulas":[]},{"n":194,"jing":"yangming","part":"阳明","orig":"阳明病，不能食，攻其热必哕，所以然者，胃中虚冷故也。以其人本虚，攻其热必哕。","formulas":[]},{"n":195,"jing":"yangming","part":"阳明","orig":"阳明病，脉迟，食难用饱，饱则微烦头眩，必小便难，此欲作谷瘅，虽下之，腹满如故，所以然者，脉迟故也。","formulas":[]},{"n":196,"jing":"yangming","part":"阳明","orig":"阳明病，法多汗，反无汗，其身如虫行皮中状者，此以久虚故也。","formulas":[]},{"n":197,"jing":"yangming","part":"阳明","orig":"阳明病，反无汗而小便利，二三日呕而欬，手足厥者，必苦头痛；若不欬，不呕，手足不厥者，头不痛。","formulas":[]},{"n":198,"jing":"yangming","part":"阳明","orig":"阳明病，但头眩，不恶寒，故能食而欬，其人咽必痛；若不欬者，咽不痛。","formulas":[]},{"n":199,"jing":"yangming","part":"阳明","orig":"阳明病，无汗，小便不利，心中懊𢙐者，身必发黄。","formulas":[]},{"n":200,"jing":"yangming","part":"阳明","orig":"阳明病，被火，额上微汗出，而小便不利者，必发黄。","formulas":[]},{"n":201,"jing":"yangming","part":"阳明","orig":"阳明病，脉浮而紧者，必潮热，发作有时，但浮者，必盗汗出。","formulas":[]},{"n":202,"jing":"yangming","part":"阳明","orig":"阳明病，口燥，但欲漱水，不欲咽者，此必衄。","formulas":[]},{"n":203,"jing":"yangming","part":"阳明","orig":"阳明病，本自汗出，医更重发汗，病已差，尚微烦不了了者，此必大便鞕故也。以亡津液，胃中干燥，故令大便鞕。当问其小便日几行。若本小便日三四行，今日再行，故知大便不久出。今为小便数少，以津液当还入胃中，故知不久必大便也。","formulas":[]},{"n":204,"jing":"yangming","part":"阳明","orig":"伤寒呕多，虽有阳明证，不可攻之。","formulas":[]},{"n":205,"jing":"yangming","part":"阳明","orig":"阳明病，心下鞕满者，不可攻之。攻之，利遂不止者死，利止者愈。","formulas":[]},{"n":206,"jing":"yangming","part":"阳明","orig":"阳明病，面合色赤，不可攻之，必发热、色黄者，小便不利也。","formulas":[]},{"n":207,"jing":"yangming","part":"阳明","orig":"阳明病，不吐不下，心烦者，可与调胃承气汤。","formulas":[]},{"n":208,"jing":"yangming","part":"阳明","orig":"阳明病，脉迟，虽汗出不恶寒者，其身必重，短气，腹满而喘，有潮热者，此外欲解，可攻里也。手足濈然汗出者，此大便已鞕也，大承气汤主之；若汗多，微发热恶寒者，外未解也，其热不潮，未可与承气汤；若腹大满不通者，可与小承气汤，微和胃气，勿令致大泄下。","formulas":[{"name":"大承气汤","raw":"大黄四两,酒洗 厚朴半斤,炙,去皮 枳实五枚,炙 芒硝三合"},{"name":"小承气汤","raw":"大黄四两,酒洗 厚朴二两,炙,去皮 枳实三枚,大者,炙"}]},{"n":209,"jing":"yangming","part":"阳明","orig":"阳明病，潮热，大便微鞕者，可与大承气汤，不鞕者，不可与之。若不大便六七日，恐有燥屎，欲知之法，少与小承气汤。汤入腹中，转矢气者，此有燥屎也，乃可攻之；若不转矢气者，此但初头鞕，后必溏，不可攻之，攻之必胀满不能食也。欲饮水者，与水则哕。其后发热者，必大便复鞕而少也，以小承气汤和之。不转矢气者，慎不可攻也。","formulas":[]},{"n":210,"jing":"yangming","part":"阳明","orig":"夫实则谵语，虚则郑声，郑声者，重语也。直视，谵语，喘满者死，下利者亦死。","formulas":[]},{"n":211,"jing":"yangming","part":"阳明","orig":"发汗多，若重发汗者，亡其阳，谵语，脉短者死，脉自和者不死。","formulas":[]},{"n":212,"jing":"yangming","part":"阳明","orig":"伤寒若吐若下后，不解，不大便五六日，上至十余日。日晡所发潮热，不恶寒，独语如见鬼状。若剧者，发则不识人，循衣摸床，惕而不安，微喘直视。脉弦者生，濇者死。微者，但发热谵语者，大承气汤主之。若一服利，则止后服。","formulas":[]},{"n":213,"jing":"yangming","part":"阳明","orig":"阳明病，其人多汗，以津液外出，胃中燥，大便必鞕，鞕则谵语。小承气汤主之。若一服谵语止者，更莫复服。","formulas":[]},{"n":214,"jing":"yangming","part":"阳明","orig":"阳明病，谵语，发潮热，脉滑而疾者，小承气汤主之。因与承气汤一升，腹中转气者，更服一升；若不转气者，勿更与之。明日又不大便，脉反微濇者，里虚也，为难治，不可更与承气汤也。","formulas":[]},{"n":215,"jing":"yangming","part":"阳明","orig":"阳明病，谵语，有潮热，反不能食者，胃中必有燥屎五六枚也。若能食者，但鞕耳。宜大承气汤下之。","formulas":[]},{"n":216,"jing":"yangming","part":"阳明","orig":"阳明病，下血，谵语者，此为热入血室。但头汗出者，刺期门，随其实而泻之，濈然汗出则愈。","formulas":[]},{"n":217,"jing":"yangming","part":"阳明","orig":"汗出，谵语者，以有燥屎在胃中，此为风也。须下者，过经乃可下之。下之若早，语言必乱，以表虚里实故也。下之愈，宜大承气汤。","formulas":[]},{"n":218,"jing":"yangming","part":"阳明","orig":"伤寒四五日，脉沉而喘满，沉为在里，而反发其汗，津液越出，大便为难，表虚里实，久则谵语。","formulas":[]},{"n":219,"jing":"yangming","part":"阳明","orig":"三阳合病，腹满，身重，难以转侧，口不仁，面垢，谵语，遗尿。发汗则谵语，下之则额上生汗，手足厥冷。若自汗出者，白虎汤主之。","formulas":[]},{"n":220,"jing":"yangming","part":"阳明","orig":"二阳并病，太阳证罢，但发潮热，手足漐漐汗出，大便难而谵语者，下之则愈，宜大承气汤。","formulas":[]},{"n":221,"jing":"yangming","part":"阳明","orig":"阳明病，脉浮而紧，咽燥，口苦，腹满而喘，发热汗出，不恶寒，反恶热，身重。若发汗则躁，心愦愦，反谵语，若加温针，必怵惕，烦躁不得眠。若下之，则胃中空虚，客气动膈，心中懊𢙐，舌上胎者，栀子豉汤主之。","formulas":[]},{"n":222,"jing":"yangming","part":"阳明","orig":"若渴欲饮水，口干舌燥者，白虎加人参汤主之。","formulas":[]},{"n":223,"jing":"yangming","part":"阳明","orig":"若脉浮，发热，渴欲饮水，小便不利者，猪苓汤主之。","formulas":[{"name":"猪苓汤","raw":"猪苓去皮 茯苓 泽泻 阿胶 滑石碎,各一两"}]},{"n":224,"jing":"yangming","part":"阳明","orig":"阳明病，汗出多而渴者，不可与猪苓汤，以汗多胃中燥，猪苓汤复利其小便故也。","formulas":[]},{"n":225,"jing":"yangming","part":"阳明","orig":"脉浮而迟，表热里寒，下利清谷者，四逆汤主之。","formulas":[]},{"n":226,"jing":"yangming","part":"阳明","orig":"若胃中虚冷，不能食者，饮水则哕。","formulas":[]},{"n":227,"jing":"yangming","part":"阳明","orig":"脉浮，发热，口干，鼻燥，能食者则衄。","formulas":[]},{"n":228,"jing":"yangming","part":"阳明","orig":"阳明病，下之，其外有热，手足温，不结胸，心中懊𢙐，饥不能食，但头汗出者，栀子豉汤主之。","formulas":[]},{"n":229,"jing":"yangming","part":"阳明","orig":"阳明病，发潮热，大便溏，小便自可，胸脇满不去者，与小柴胡汤。","formulas":[]},{"n":230,"jing":"yangming","part":"阳明","orig":"阳明病，脇下鞕满，不大便，而呕，舌上白胎者，可与小柴胡汤。上焦得通，津液得下，胃气因和，身濈然汗出而解。","formulas":[]},{"n":231,"jing":"yangming","part":"阳明","orig":"阳明中风，脉弦浮大而短气，腹都满，脇下及心痛，久按之气不通，鼻干，不得汗，嗜卧，一身及目悉黄，小便难，有潮热，时时哕，耳前后肿。刺之小差，外不解，病过十日，脉续浮者，与小柴胡汤。","formulas":[]},{"n":232,"jing":"yangming","part":"阳明","orig":"脉但浮，无余证者，与麻黄汤。若不尿，腹满加哕者，不治。","formulas":[]},{"n":233,"jing":"yangming","part":"阳明","orig":"阳明病，自汗出，若发汗，小便自利者，此为津液内竭，虽鞕不可攻之，当须自欲大便，宜蜜煎导而通之，若土瓜根及大猪胆汁，皆可为导。蜜煎导方食蜜七合右一味。于铜器内，微火煎，当须凝如饴状，搅之勿令焦著，欲可丸。并手捻作挺，令头锐，大如指，长二寸许，当热时急作，冷则鞕。以内谷道中，以手急抱，欲大便时乃去之。土瓜根方已佚猪胆汁方又大猪胆一枚，泻汁，和少许法醋，以灌谷道内。如一食顷，当大便出宿食恶物，甚效。","formulas":[]},{"n":234,"jing":"yangming","part":"阳明","orig":"阳明病，脉迟，汗出多，微恶寒者，表未解也，可发汗，宜桂枝汤。","formulas":[]},{"n":235,"jing":"yangming","part":"阳明","orig":"阳明病，脉浮，无汗而喘者，发汗则愈，宜麻黄汤。","formulas":[]},{"n":236,"jing":"yangming","part":"阳明","orig":"阳明病，发热汗出者，此为热越，不能发黄也；但头汗出，身无汗，剂颈而还，小便不利，渴引水浆者，此为瘀热在里，身必发黄，茵陈蒿汤主之。","formulas":[{"name":"茵陈蒿汤","raw":"茵陈蒿六两 栀子十四枚,擘 大黄二两,去皮"}]},{"n":237,"jing":"yangming","part":"阳明","orig":"阳明证，其人喜忘者，必有畜血。所以然者，本有久瘀血，故令喜忘，屎虽鞕，大便反易，其色必黑者，宜抵当汤下之。","formulas":[]},{"n":238,"jing":"yangming","part":"阳明","orig":"阳明病，下之，心中懊𢙐而烦，胃中有燥屎者，可攻。腹微满，初头鞕，后必溏，不可攻之。若有燥屎者，宜大承气汤。","formulas":[]},{"n":239,"jing":"yangming","part":"阳明","orig":"病人不大便五六日，绕脐痛，烦躁，发作有时者，此有燥屎，故使不大便也。","formulas":[]},{"n":240,"jing":"yangming","part":"阳明","orig":"病人烦热，汗出则解，又如疟状，日晡所发热者，属阳明也。脉实者，宜下之；脉浮虚者，宜发汗。下之，与大承气汤；发汗，宜桂枝汤。","formulas":[]},{"n":241,"jing":"yangming","part":"阳明","orig":"大下后，六七日不大便，烦不解，腹满痛者，此有燥屎也。所以然者，本有宿食故也，宜大承气汤。","formulas":[]},{"n":242,"jing":"yangming","part":"阳明","orig":"病人小便不利，大便乍难乍易，时有微热，喘冒不能卧者，有燥屎也。宜大承气汤。","formulas":[]},{"n":243,"jing":"yangming","part":"阳明","orig":"食谷欲呕，属阳明也，吴茱萸汤主之；得汤反剧者，属上焦也。","formulas":[{"name":"吴茱萸汤","raw":"吴茱萸一升,洗 人参三两 生姜六两,切 大枣十二枚,擘"}]},{"n":244,"jing":"yangming","part":"阳明","orig":"太阳病，寸缓、关浮、尺弱，其人发热汗出，复恶寒，不呕，但心下痞者，此以医下之也。如其不下者，病人不恶寒而渴者，此转属阳明也，小便数者，大便必鞕，不更衣十日，无所苦也。渴欲饮水，少少与之，但以法救之，渴者，宜五苓散。","formulas":[]},{"n":245,"jing":"yangming","part":"阳明","orig":"阳脉微而汗出少者，为自和也；汗出多者为太过，阳脉实。因发其汗，出多者，亦为太过，太过者，为阳绝于里，亡津液，大便因鞕也。","formulas":[]},{"n":246,"jing":"yangming","part":"阳明","orig":"脉浮而芤，浮为阳，芤为阴，浮芤相搏，胃气生热，其阳则绝。","formulas":[]},{"n":247,"jing":"yangming","part":"阳明","orig":"趺阳脉浮而濇，浮则胃气强，濇则小便数，浮濇相搏，大便则鞕，其脾为约，麻子仁丸主之。","formulas":[{"name":"麻子仁丸","raw":"麻子仁二升 芍药半斤 枳实半斤,炙 大黄一斤,去皮 厚朴一尺,炙,去皮 杏仁一升,去皮尖,熬,别作脂"}]},{"n":248,"jing":"yangming","part":"阳明","orig":"太阳病三日，发汗不解，蒸蒸发热者，属胃也，调胃承气汤主之。","formulas":[]},{"n":249,"jing":"yangming","part":"阳明","orig":"伤寒吐后，腹胀满者，与调胃承气汤。","formulas":[]},{"n":250,"jing":"yangming","part":"阳明","orig":"太阳病，若吐、若下，若发汗后，微烦，小便数，大便因鞕者，与小承气汤，和之愈。","formulas":[]},{"n":251,"jing":"yangming","part":"阳明","orig":"得病二三日，脉弱，无太阳柴胡证，烦躁，心下鞕，至四五日，虽能食，以小承气汤少少与，微和之，令小安。至六日，与承气汤一升。若不大便六七日，小便少者，虽不受食，但初头鞕，后必溏，未定成鞕，攻之必溏，须小便利，屎定鞕，乃可攻之，宜大承气汤。","formulas":[]},{"n":252,"jing":"yangming","part":"阳明","orig":"伤寒六七日，目中不了了，睛不和，无表里证，大便难，身微热者，此为实也。急下之，宜大承气汤。","formulas":[]},{"n":253,"jing":"yangming","part":"阳明","orig":"阳明病，发热，汗多者，急下之，宜大承气汤。","formulas":[]},{"n":254,"jing":"yangming","part":"阳明","orig":"发汗不解，腹满痛者，急下之，宜大承气汤。","formulas":[]},{"n":255,"jing":"yangming","part":"阳明","orig":"腹满不减，减不足言，当下之，宜大承气汤。","formulas":[]},{"n":256,"jing":"yangming","part":"阳明","orig":"阳明少阳合病，必下利，其脉不负者，为顺也。负者，失也。互相克贼，名为负也。脉滑而数者，有宿食也。当下之，宜大承气汤。","formulas":[]},{"n":257,"jing":"yangming","part":"阳明","orig":"病人无表里证，发热七八日，虽脉浮数者，可下之。假令已下，脉数不解，合热则消谷善饥，至六七日，不大便者，有瘀血，宜抵当汤。","formulas":[]},{"n":258,"jing":"yangming","part":"阳明","orig":"若脉数不解，而下不止，必协热便脓血也。","formulas":[]},{"n":259,"jing":"yangming","part":"阳明","orig":"伤寒发汗已，身目为黄，所以然者，以寒湿在里不解故也，以为不可下也，于寒湿中求之。","formulas":[]},{"n":260,"jing":"yangming","part":"阳明","orig":"伤寒七八日，身黄如橘子色，小便不利，腹微满者，茵陈蒿汤主之。","formulas":[]},{"n":261,"jing":"yangming","part":"阳明","orig":"伤寒，身黄，发热，栀子柏皮汤主之。","formulas":[{"name":"栀子柏皮汤","raw":"肥栀子十五个,擘 甘草一两,炙 黄柏二两"}]},{"n":262,"jing":"yangming","part":"阳明","orig":"伤寒瘀热在里，身必黄，麻黄连轺赤小豆汤主之。","formulas":[{"name":"麻黄连轺赤小豆汤","raw":"麻黄二两,去节 连轺二两 杏仁四十个,去皮尖 赤小豆一升 大枣十二枚,擘 生梓白皮一升,切 生姜二两,切 甘草二两,炙"}]},{"n":263,"jing":"shaoyang","part":"少阳","orig":"少阳之为病，口苦，咽干，目眩也。","formulas":[]},{"n":264,"jing":"shaoyang","part":"少阳","orig":"少阳中风，两耳无所闻，目赤，胸中满而烦者，不可吐下，吐下则悸而惊。","formulas":[]},{"n":265,"jing":"shaoyang","part":"少阳","orig":"伤寒，脉弦细，头痛发热者，属少阳。少阳不可发汗，发汗则谵语，此属胃，胃和则愈；胃不和，烦而悸。","formulas":[]},{"n":266,"jing":"shaoyang","part":"少阳","orig":"本太阳病不解，转入少阳者，脇下鞕满，干呕不能食，往来寒热，尚未吐下，脉沉紧者，与小柴胡汤。","formulas":[]},{"n":267,"jing":"shaoyang","part":"少阳","orig":"若已吐、下、发汗、温针，谵语，柴胡汤证罢，此为坏病，知犯何逆，以法治之。","formulas":[]},{"n":268,"jing":"shaoyang","part":"少阳","orig":"三阳合病，脉浮大，上关上，但欲眠睡，目合则汗。","formulas":[]},{"n":269,"jing":"shaoyang","part":"少阳","orig":"伤寒六七日，无大热，其人躁烦者，此为阳去入阴故也。","formulas":[]},{"n":270,"jing":"shaoyang","part":"少阳","orig":"伤寒三日，三阳为尽，三阴当受邪，其人反能食而不呕，此为三阴不受邪也。","formulas":[]},{"n":271,"jing":"shaoyang","part":"少阳","orig":"伤寒三日，少阳脉小者，欲已也。","formulas":[]},{"n":272,"jing":"shaoyang","part":"少阳","orig":"少阳病，欲解时，从寅至辰上。","formulas":[]},{"n":273,"jing":"taiyin","part":"太阴","orig":"太阴之为病，腹满而吐，食不下，自利益甚，时腹自痛。若下之，必胸下结鞕。","formulas":[]},{"n":274,"jing":"taiyin","part":"太阴","orig":"太阴中风，四肢烦疼，脉阳微阴濇而长者，为欲愈。","formulas":[]},{"n":275,"jing":"taiyin","part":"太阴","orig":"太阴病，欲解时，从亥至丑上。","formulas":[]},{"n":276,"jing":"taiyin","part":"太阴","orig":"太阴病，脉浮者，可发汗，宜桂枝汤。","formulas":[]},{"n":277,"jing":"taiyin","part":"太阴","orig":"自利不渴者，属太阴，以其脏有寒故也，当温之，宜服四逆辈。","formulas":[]},{"n":278,"jing":"taiyin","part":"太阴","orig":"伤寒脉浮而缓，手足自温者，系在太阴。太阴当发身黄，若小便自利者，不能发黄；至七八日，虽暴烦下利，日十余行，必自止，以脾家实，腐秽当去故也。","formulas":[]},{"n":279,"jing":"taiyin","part":"太阴","orig":"本太阳病，医反下之，因尔腹满时痛者，属太阴也，桂枝加芍药汤主之；大实痛者，桂枝加大黄汤主之。","formulas":[{"name":"桂枝加芍药汤","raw":"桂枝三两,去皮 芍药六两 甘草二两,炙 大枣十二枚,擘 生姜三两,切"},{"name":"桂枝加大黄汤","raw":"桂枝三两,去皮 大黄二两 芍药六两 生姜三两,切 甘草二两,炙 大枣十二枚,擘"}]},{"n":280,"jing":"taiyin","part":"太阴","orig":"太阴为病，脉弱，其人续自便利，设当行大黄、芍药者，宜减之，以其人胃气弱，易动故也。","formulas":[]},{"n":281,"jing":"shaoyin","part":"少阴","orig":"少阴之为病，脉微细，但欲寐也。","formulas":[]},{"n":282,"jing":"shaoyin","part":"少阴","orig":"少阴病，欲吐不吐，心烦，但欲寐，五六日自利而渴者，属少阴也。虚故引水自救。若小便色白者，少阴病形悉具。小便白者，以下焦虚有寒，不能制水，故令色白也。","formulas":[]},{"n":283,"jing":"shaoyin","part":"少阴","orig":"病人脉阴阳俱紧，反汗出者，亡阳也，此属少阴，法当咽痛而复吐利。","formulas":[]},{"n":284,"jing":"shaoyin","part":"少阴","orig":"少阴病，欬而下利，谵语者，被火气劫故也。小便必难，以强责少阴汗也。","formulas":[]},{"n":285,"jing":"shaoyin","part":"少阴","orig":"少阴病，脉细沉数，病为在里，不可发汗。","formulas":[]},{"n":286,"jing":"shaoyin","part":"少阴","orig":"少阴病，脉微，不可发汗，亡阳故也。阳已虚，尺脉弱濇者，复不可下之。","formulas":[]},{"n":287,"jing":"shaoyin","part":"少阴","orig":"少阴病，脉紧，至七八日，自下利，脉暴微，手足反温，脉紧反去者，为欲解也，虽烦下利，必自愈。","formulas":[]},{"n":288,"jing":"shaoyin","part":"少阴","orig":"少阴病，下利，若利自止，恶寒而踡卧，手足温者，可治。","formulas":[]},{"n":289,"jing":"shaoyin","part":"少阴","orig":"少阴病，恶寒而踡，时自烦，欲去衣被者，可治。","formulas":[]},{"n":290,"jing":"shaoyin","part":"少阴","orig":"少阴中风，脉阳微阴浮者，为欲愈。","formulas":[]},{"n":291,"jing":"shaoyin","part":"少阴","orig":"少阴病，欲解时，从子至寅上。","formulas":[]},{"n":292,"jing":"shaoyin","part":"少阴","orig":"少阴病，吐、利，手足不逆冷，反发热者，不死；脉不至者，灸少阴七壮。","formulas":[]},{"n":293,"jing":"shaoyin","part":"少阴","orig":"少阴病，八九日，一身手足尽热者，以热在膀胱，必便血也。","formulas":[]},{"n":294,"jing":"shaoyin","part":"少阴","orig":"少阴病，但厥，无汗，而强发之，必动其血。未知从何道出，或从口鼻，或从目出者，是名下厥上竭，为难治。","formulas":[]},{"n":295,"jing":"shaoyin","part":"少阴","orig":"少阴病，恶寒，身踡而利，手足逆冷者，不治。","formulas":[]},{"n":296,"jing":"shaoyin","part":"少阴","orig":"少阴病，吐、利、躁烦，四逆者，死。","formulas":[]},{"n":297,"jing":"shaoyin","part":"少阴","orig":"少阴病，下利止而头眩，时时自冒者，死。","formulas":[]},{"n":298,"jing":"shaoyin","part":"少阴","orig":"少阴病，四逆，恶寒而身踡，脉不至，不烦而躁者，死。","formulas":[]},{"n":299,"jing":"shaoyin","part":"少阴","orig":"少阴病，六七日，息高者，死。","formulas":[]},{"n":300,"jing":"shaoyin","part":"少阴","orig":"少阴病，脉微细沉，但欲卧，汗出不烦，自欲吐。至五六日，自利，复烦躁不得卧寐者，死。","formulas":[]},{"n":301,"jing":"shaoyin","part":"少阴","orig":"少阴病，始得之，反发热，脉沉者，麻黄细辛附子汤主之。","formulas":[{"name":"麻黄细辛附子汤","raw":"麻黄二两,去节 细辛二两 附子一枚,炮,去皮,破八片"}]},{"n":302,"jing":"shaoyin","part":"少阴","orig":"少阴病，得之二三日，麻黄附子甘草汤微发汗，以二三日无证，故微发汗也。","formulas":[{"name":"麻黄附子甘草汤","raw":"麻黄二两,去节 甘草二两,炙 附子一枚,炮,去皮,破八片"}]},{"n":303,"jing":"shaoyin","part":"少阴","orig":"少阴病，得之二三日以上，心中烦，不得卧，黄连阿胶汤主之。","formulas":[{"name":"黄连阿胶汤","raw":"黄连四两 黄芩二两 芍药二两 鸡子黄二枚 阿胶三两一云三挺"}]},{"n":304,"jing":"shaoyin","part":"少阴","orig":"少阴病，得之一二日，口中和，其背恶寒者，当灸之，附子汤主之。","formulas":[{"name":"附子汤","raw":"附子二枚,炮,去皮,破八片 茯苓三两 人参二两 白术四两 芍药三两"}]},{"n":305,"jing":"shaoyin","part":"少阴","orig":"少阴病，身体痛，手足寒，骨节痛，脉沉者，附子汤主之。","formulas":[]},{"n":306,"jing":"shaoyin","part":"少阴","orig":"少阴病，下利，便脓血者，桃花汤主之。","formulas":[{"name":"桃花汤","raw":"赤石脂一斤,一半全用,一半筛末 干姜一两 粳米一升"}]},{"n":307,"jing":"shaoyin","part":"少阴","orig":"少阴病，二三日至四五日，腹痛，小便不利，下利不止，便脓血者，桃花汤主之。","formulas":[]},{"n":308,"jing":"shaoyin","part":"少阴","orig":"少阴病，下利，便脓血者，可刺。","formulas":[]},{"n":309,"jing":"shaoyin","part":"少阴","orig":"少阴病，吐利，手足逆冷，烦躁欲死者，吴茱萸汤主之。","formulas":[]},{"n":310,"jing":"shaoyin","part":"少阴","orig":"少阴病，下利，咽痛，胸满，心烦，猪肤汤主之。","formulas":[{"name":"猪肤汤","raw":"猪肤一斤"}]},{"n":311,"jing":"shaoyin","part":"少阴","orig":"少阴病，二三日，咽痛者，可与甘草汤；不差者，与桔梗汤。","formulas":[{"name":"甘草汤","raw":"甘草二两"},{"name":"桔梗汤","raw":"桔梗一两 甘草二两"}]},{"n":312,"jing":"shaoyin","part":"少阴","orig":"少阴病，咽中伤，生疮，不能语言，声不出者，苦酒汤主之。","formulas":[{"name":"苦酒汤","raw":"半夏洗,破如枣核,十四枚 鸡子一枚,去黄,内上苦酒,著鸡子壳中"}]},{"n":313,"jing":"shaoyin","part":"少阴","orig":"少阴病，咽中痛，半夏散及汤主之。","formulas":[{"name":"半夏散及汤","raw":"半夏洗 桂枝去皮 甘草炙"}]},{"n":314,"jing":"shaoyin","part":"少阴","orig":"少阴病，下利，白通汤主之。","formulas":[{"name":"白通汤","raw":"葱白四茎 干姜一两 附子一枚,生,去皮,破八片"}]},{"n":315,"jing":"shaoyin","part":"少阴","orig":"少阴病，下利，脉微者，与白通汤。利不止，厥逆无脉，干呕烦者，白通加猪胆汁汤主之。服汤，脉暴出者死，微续者生。","formulas":[{"name":"白通加猪胆汁汤","raw":"葱白四茎 干姜一两 附子一枚,生,去皮,破八片 人尿五合 猪胆汁一合"}]},{"n":316,"jing":"shaoyin","part":"少阴","orig":"少阴病，二三日不已，至四五日，腹痛，小便不利，四肢沉重疼痛，自下利者，此为有水气。其人或欬，或小便利，或下利，或呕者，真武汤主之。","formulas":[{"name":"真武汤","raw":"(附加减法) 茯苓 芍药 生姜切,各三两 白术二两 附子一枚,炮,去皮,破八片"}]},{"n":317,"jing":"shaoyin","part":"少阴","orig":"少阴病，下利清谷，里寒外热，手足厥逆，脉微欲绝，身反不恶寒。其人面色赤，或腹痛，或干呕，或咽痛，或利止脉不出者，通脉四逆汤主之。","formulas":[{"name":"通脉四逆汤","raw":"甘草二两,炙 附子大者一枚,生用,去皮,破八片 干姜三两,强人可四两"}]},{"n":318,"jing":"shaoyin","part":"少阴","orig":"少阴病，四逆，其人或欬，或悸，或小便不利，或腹中痛，或泄利下重者，四逆散主之。","formulas":[{"name":"四逆散","raw":"甘草炙 枳实破,水渍,炙干 柴胡 芍药"}]},{"n":319,"jing":"shaoyin","part":"少阴","orig":"少阴病，下利，六七日，欬而呕渴，心烦不得眠者，猪苓汤主之。","formulas":[]},{"n":320,"jing":"shaoyin","part":"少阴","orig":"少阴病，得之二三日，口燥，咽干者，急下之，宜大承气汤。","formulas":[]},{"n":321,"jing":"shaoyin","part":"少阴","orig":"少阴病，自利清水，色纯青，心下必痛，口干燥者，可下之，宜大承气汤。","formulas":[]},{"n":322,"jing":"shaoyin","part":"少阴","orig":"少阴病，六七日，腹胀，不大便者，急下之，宜大承气汤。","formulas":[]},{"n":323,"jing":"shaoyin","part":"少阴","orig":"少阴病，脉沉者，急温之，宜四逆汤。","formulas":[]},{"n":324,"jing":"shaoyin","part":"少阴","orig":"少阴病，饮食入口则吐，心中温温欲吐，复不能吐，始得之，手足寒，脉弦迟者，此胸中实，不可下也，当吐之。若膈上有寒饮，干呕者，不可吐也，当温之，宜四逆汤。","formulas":[]},{"n":325,"jing":"shaoyin","part":"少阴","orig":"少阴病，下利，脉微濇，呕而汗出，必数更衣，反少者，当温其上，灸之。","formulas":[]},{"n":326,"jing":"jueyin","part":"厥阴","orig":"厥阴之为病，消渴，气上撞心，心中疼热，饥而不欲食，食则吐蚘。下之利不止。","formulas":[]},{"n":327,"jing":"jueyin","part":"厥阴","orig":"厥阴中风，脉微浮为欲愈，不浮为未愈。","formulas":[]},{"n":328,"jing":"jueyin","part":"厥阴","orig":"厥阴病，欲解时，从丑至卯上。","formulas":[]},{"n":329,"jing":"jueyin","part":"厥阴","orig":"厥阴病，渴欲饮水者，少少与之愈。","formulas":[]},{"n":330,"jing":"jueyin","part":"厥阴","orig":"诸四逆厥者，不可下之，虚家亦然。","formulas":[]},{"n":331,"jing":"jueyin","part":"厥阴","orig":"伤寒，先厥，后发热而利者，必自止。见厥复利。","formulas":[]},{"n":332,"jing":"jueyin","part":"厥阴","orig":"伤寒，始发热六日，厥反九日而利。凡厥利者，当不能食；今反能食者，恐为除中。食以索饼，不发热者，知胃气尚在，必愈。恐暴热来出而复去也。后三日脉之，其热续在者，期之旦日夜半愈。所以然者，本发热六日，厥反九日，复发热三日，并前六日，亦为九日，与厥相应，故期之旦日夜半愈。后三日脉之而脉数，其热不罢者，此为热气有余，必发痈脓也。","formulas":[]},{"n":333,"jing":"jueyin","part":"厥阴","orig":"伤寒脉迟，六七日，而反与黄芩汤彻其热，脉迟为寒，今与黄芩汤复除其热，腹中应冷，当不能食，今反能食，此名除中，必死。","formulas":[]},{"n":334,"jing":"jueyin","part":"厥阴","orig":"伤寒，先厥后发热，下利必自止。而反汗出，咽中痛者，其喉为痹。发热无汗，而利必自止；若不止，必便脓血。便脓血者，其喉不痹。","formulas":[]},{"n":335,"jing":"jueyin","part":"厥阴","orig":"伤寒，一二日至四五日厥者，必发热，前热者，后必厥。厥深者，热亦深；厥微者，热亦微。厥应下之，而反发汗者，必口伤烂赤。","formulas":[]},{"n":336,"jing":"jueyin","part":"厥阴","orig":"伤寒病，厥五日，热亦五日。设六日，当复厥，不厥者自愈。厥终不过五日，以热五日，故知自愈。","formulas":[]},{"n":337,"jing":"jueyin","part":"厥阴","orig":"凡厥者，阴阳气不相顺接，便为厥。厥者，手足逆冷者是也。","formulas":[]},{"n":338,"jing":"jueyin","part":"厥阴","orig":"伤寒，脉微而厥，至七八日，肤冷，其人躁无暂安时者，此为藏厥，非蚘厥也。蚘厥者，其人当吐蚘，令病者静而复时烦者，此为藏寒。蚘上入其膈故烦，须臾复止，得食而呕，又烦者，蚘闻食臭出，其人常自吐蚘。蚘厥者，乌梅丸主之。又主久利。","formulas":[{"name":"乌梅丸","raw":"乌梅三百枚 细辛六两 干姜十两 黄连十六两 附子六两,炮,去皮 当归四两 黄檗六两 桂枝六两,去皮 人参六两 蜀椒四两,出汗"}]},{"n":339,"jing":"jueyin","part":"厥阴","orig":"伤寒，热少微厥，指头寒，嘿嘿不欲食，烦躁。数日，小便利，色白者，此热除也，欲得食，其病为愈。若厥而呕，胸脇烦满者，其后必便血。","formulas":[]},{"n":340,"jing":"jueyin","part":"厥阴","orig":"病者手足厥冷，言我不结胸，小腹满，按之痛者，此冷结在膀胱关元也。","formulas":[]},{"n":341,"jing":"jueyin","part":"厥阴","orig":"伤寒发热四日，厥反三日，复热四日，厥少热多者，其病当愈。四日至七日，热不除者，必便脓血。","formulas":[]},{"n":342,"jing":"jueyin","part":"厥阴","orig":"伤寒，厥四日，热反三日，复厥五日，其病为进。寒多热少，阳气退，故为进也。","formulas":[]},{"n":343,"jing":"jueyin","part":"厥阴","orig":"伤寒六七日，脉微，手足厥冷，烦躁，灸厥阴，厥不还者，死。","formulas":[]},{"n":344,"jing":"jueyin","part":"厥阴","orig":"伤寒发热，下利，厥逆，躁不得卧者，死。","formulas":[]},{"n":345,"jing":"jueyin","part":"厥阴","orig":"伤寒发热，下利至甚，厥不止者，死。","formulas":[]},{"n":346,"jing":"jueyin","part":"厥阴","orig":"伤寒六七日，不利，便发热而利，其人汗出不止者，死。有阴无阳故也。","formulas":[]},{"n":347,"jing":"jueyin","part":"厥阴","orig":"伤寒五六日，不结胸，腹濡，脉虚复厥者，不可下，此亡血，下之死。","formulas":[]},{"n":348,"jing":"jueyin","part":"厥阴","orig":"发热而厥，七日下利者，为难治。","formulas":[]},{"n":349,"jing":"jueyin","part":"厥阴","orig":"伤寒脉促，手足厥逆，可灸之。","formulas":[]},{"n":350,"jing":"jueyin","part":"厥阴","orig":"伤寒，脉滑而厥者，里有热，白虎汤主之。","formulas":[]},{"n":351,"jing":"jueyin","part":"厥阴","orig":"手足厥寒，脉细欲绝者，当归四逆汤主之。","formulas":[]},{"n":352,"jing":"jueyin","part":"厥阴","orig":"若其人内有久寒者，宜当归四逆加吴茱萸生姜汤。","formulas":[{"name":"当归四逆汤","raw":"当归三两 桂枝三两,去皮 芍药三两 细辛三两 甘草二两,炙 通草二两 大枣二十五枚,擘,一法十二枚"},{"name":"当归四逆加吴茱萸生姜汤","raw":"当归三两 芍药三两 甘草二两,炙 通草二两 大枣二十五枚,擘 桂枝三两,去皮 细辛三两 生姜半斤,切 吴茱萸二升"}]},{"n":353,"jing":"jueyin","part":"厥阴","orig":"大汗出，热不去，内拘急，四肢疼，又下利厥逆而恶寒者，四逆汤主之。","formulas":[]},{"n":354,"jing":"jueyin","part":"厥阴","orig":"大汗，若大下利而厥冷者，四逆汤主之。","formulas":[]},{"n":355,"jing":"jueyin","part":"厥阴","orig":"病人手足厥冷，脉乍紧者，邪结在胸中，心下满而烦，饥不能食者，病在胸中，当须吐之，宜瓜蒂散。","formulas":[]},{"n":356,"jing":"jueyin","part":"厥阴","orig":"伤寒，厥而心下悸，宜先治水，当服茯苓甘草汤，却治其厥。不尔，水渍入胃，必作利也。","formulas":[]},{"n":357,"jing":"jueyin","part":"厥阴","orig":"伤寒六七日，大下后，寸脉沉而迟，手足厥逆，下部脉不至，喉咽不利，唾脓血，泄利不止者，为难治，麻黄升麻汤主之。","formulas":[{"name":"麻黄升麻汤","raw":"麻黄二两半,去节 升麻一两一分 当归一两一分 知母十八株 黄芩十八株 萎蕤十八铢一作菖蒲 芍药六铢 天门冬六铢,去心 桂枝六铢,去皮 茯苓六铢 甘草六铢,炙 石膏六铢,碎,绵裹 白术六铢 干姜六铢"}]},{"n":358,"jing":"jueyin","part":"厥阴","orig":"伤寒四五日，腹中痛，若转气下趣少腹者，此欲自利也。","formulas":[]},{"n":359,"jing":"jueyin","part":"厥阴","orig":"伤寒本自寒下，医复吐下之，寒格，更逆吐下，若食入口即吐，干姜黄芩黄连人参汤主之。","formulas":[{"name":"干姜黄芩黄连人参汤","raw":"干姜 黄芩 黄连 人参各三两"}]},{"n":360,"jing":"jueyin","part":"厥阴","orig":"下利，有微热而渴，脉弱者，今自愈。","formulas":[]},{"n":361,"jing":"jueyin","part":"厥阴","orig":"下利脉数，有微热汗出，今自愈。设复紧，为未解。","formulas":[]},{"n":362,"jing":"jueyin","part":"厥阴","orig":"下利，手足厥冷，无脉者，灸之。不温。若脉不还，反微喘者，死。少阴负趺阳者，为顺也。","formulas":[]},{"n":363,"jing":"jueyin","part":"厥阴","orig":"下利，寸脉反浮数，尺中自濇者，必清脓血。","formulas":[]},{"n":364,"jing":"jueyin","part":"厥阴","orig":"下利清谷，不可攻表，汗出必胀满。","formulas":[]},{"n":365,"jing":"jueyin","part":"厥阴","orig":"下利，脉沉弦者，下重也；脉大者，为未止；脉微弱数者，为欲自止，虽发热，不死。","formulas":[]},{"n":366,"jing":"jueyin","part":"厥阴","orig":"下利，脉沉而迟，其人面少赤，身有微热，下利清谷者，必郁冒汗出而解。病人必微厥。所以然者，其面戴阳，下虚故也。","formulas":[]},{"n":367,"jing":"jueyin","part":"厥阴","orig":"下利，脉数而渴者，今自愈。设不差，必清脓血，以有热故也。","formulas":[]},{"n":368,"jing":"jueyin","part":"厥阴","orig":"下利后脉绝，手足厥冷，晬时脉还，手足温者生，脉不还者死。","formulas":[]},{"n":369,"jing":"jueyin","part":"厥阴","orig":"伤寒下利，日十余行，脉反实者，死。","formulas":[]},{"n":370,"jing":"jueyin","part":"厥阴","orig":"下利清谷，里寒外热，汗出而厥者，通脉四逆汤主之。","formulas":[]},{"n":371,"jing":"jueyin","part":"厥阴","orig":"热利下重者，白头翁汤主之。","formulas":[{"name":"白头翁汤","raw":"白头翁二两 黄檗三两 黄连三两 秦皮三两"}]},{"n":372,"jing":"jueyin","part":"厥阴","orig":"下利腹胀满，身体疼痛者，先温其里，乃攻其表。温里宜四逆汤，攻表宜桂枝汤。","formulas":[]},{"n":373,"jing":"jueyin","part":"厥阴","orig":"下利欲饮水者，以有热故也，白头翁汤主之。","formulas":[]},{"n":374,"jing":"jueyin","part":"厥阴","orig":"下利谵语者，有燥屎也，宜小承气汤。","formulas":[]},{"n":375,"jing":"jueyin","part":"厥阴","orig":"下利后，更烦，按之心下濡者，为虚烦也，宜栀子豉汤。","formulas":[]},{"n":376,"jing":"jueyin","part":"厥阴","orig":"呕家有痈脓者，不可治呕，脓尽自愈。","formulas":[]},{"n":377,"jing":"jueyin","part":"厥阴","orig":"呕而脉弱，小便复利，身有微热，见厥者难治，四逆汤主之。","formulas":[]},{"n":378,"jing":"jueyin","part":"厥阴","orig":"干呕，吐涎沫，头痛者，吴茱萸汤主之。","formulas":[]},{"n":379,"jing":"jueyin","part":"厥阴","orig":"呕而发热者，小柴胡汤主之。","formulas":[]},{"n":380,"jing":"jueyin","part":"厥阴","orig":"伤寒，大吐、大下之，极虚，复极汗者，其人外气怫郁，复与之水，以发其汗，因得哕。所以然者，胃中寒冷故也。","formulas":[]},{"n":381,"jing":"jueyin","part":"厥阴","orig":"伤寒，哕而腹满，视其前后，知何部不利，利之即愈。","formulas":[]},{"n":382,"jing":"huoluan","part":"霍乱","orig":"问曰：病有霍乱者何?答曰：呕吐而利，此名霍乱。","formulas":[]},{"n":383,"jing":"huoluan","part":"霍乱","orig":"问曰：病发热、头痛、身疼、恶寒、吐利者，此属何病?答曰：此名霍乱。霍乱自吐下，又利止，复更发热也。","formulas":[]},{"n":384,"jing":"huoluan","part":"霍乱","orig":"伤寒，其脉微濇者，本是霍乱，今是伤寒，却四五日，至阴经上，转入阴必利；本呕，下利者，不可治也。欲似大便，而反失气，仍不利者，此属阳明也，便必鞕，十三日愈。所以然者，经尽故也。下利后，当便鞕，鞕则能食者愈。今反不能食，到后经中，颇能食，复过一经能食，过之一日当愈；不愈者，不属阳明也。","formulas":[]},{"n":385,"jing":"huoluan","part":"霍乱","orig":"恶寒脉微而复利，利止，亡血也，四逆加人参汤主之。","formulas":[{"name":"四逆加人参汤","raw":"甘草二两,灸 附子一枚,生,去皮,破八片 干姜一两半 人参一两"}]},{"n":386,"jing":"huoluan","part":"霍乱","orig":"霍乱，头痛，发热，身疼痛，热多欲饮水者，五苓散主之。寒多不用水者，理中丸主之。","formulas":[{"name":"理中丸","raw":"人参 干姜 甘草炙 白术各三两"}]},{"n":387,"jing":"huoluan","part":"霍乱","orig":"吐利止而身痛不休者，当消息和解其外，宜桂枝汤小和之。","formulas":[]},{"n":388,"jing":"huoluan","part":"霍乱","orig":"吐利，汗出，发热，恶寒，四肢拘急，手足厥冷者，四逆汤主之。","formulas":[]},{"n":389,"jing":"huoluan","part":"霍乱","orig":"既吐且利，小便复利而大汗出，下利清谷，内寒外热，脉微欲绝者，四逆汤主之。","formulas":[]},{"n":390,"jing":"huoluan","part":"霍乱","orig":"吐已下断，汗出而厥，四肢拘急不解，脉微欲绝者，通脉四逆加猪胆汁汤主之。","formulas":[{"name":"通脉四逆加猪胆汁汤","raw":"甘草二两,炙 干姜三两,强人可四两 附子大者一枚,生,去皮,破八片 猪胆汁半合"}]},{"n":391,"jing":"huoluan","part":"霍乱","orig":"吐利，发汗，脉平，小烦者，以新虚不胜谷气故也。","formulas":[]},{"n":392,"jing":"laofu","part":"差后劳复","orig":"伤寒阴阳易之为病，其人身体重，少气，少腹里急，或引阴中拘挛，热上冲胸，头重不欲举，眼中生花，膝胫拘急者，烧裈散主之。","formulas":[{"name":"烧裈散","raw":"妇人中裈,近隐处,取烧作灰。"}]},{"n":393,"jing":"laofu","part":"差后劳复","orig":"大病差后，劳复者，枳实栀子豉汤主之。","formulas":[{"name":"枳实栀子豉汤","raw":"枳实三枚,炙 栀子十四个,擘 香豉一升,绵裹"}]},{"n":394,"jing":"laofu","part":"差后劳复","orig":"伤寒差以后，更发热，小柴胡汤主之。脉浮者，以汗解之；脉沉实者，以下解之。","formulas":[]},{"n":395,"jing":"laofu","part":"差后劳复","orig":"大病差后，从腰以下有水气者，牡蛎泽泻散主之。","formulas":[{"name":"牡蛎泽泻散","raw":"牡蛎熬 泽泻 蜀漆暖水洗去腥 葶苈子熬 商陆根熬 海藻洗去咸 栝蒌根各等分"}]},{"n":396,"jing":"laofu","part":"差后劳复","orig":"大病差后，喜唾，久不了了，胸上有寒，当以丸药温之，宜理中丸。","formulas":[]},{"n":397,"jing":"laofu","part":"差后劳复","orig":"伤寒解后，虚羸少气，气逆欲吐，竹叶石膏汤主之。","formulas":[{"name":"竹叶石膏汤","raw":"竹叶二把 石膏一斤 半夏半斤,洗 麦门冬一升,去心 人参二两 甘草二两,炙 粳米半升"}]},{"n":398,"jing":"laofu","part":"差后劳复","orig":"病人脉已解，而日暮微烦，以病新差，人强与谷，脾胃气尚弱，不能消谷，故令微烦，损谷则愈。","formulas":[]}],"notes":{"1":{"tags":["提纲","表证","脉浮","恶寒"],"plain":"太阳病的总纲，三条主症缺一不可。邪气初犯体表，卫阳被郁而脉浮，病位在表；头项为太阳经循行所过，邪正交争则头项强痛；肌表受寒、卫外失固所以恶寒。","mech":"病位在肌表（卫分），邪正交争于外。","point":"提纲只列三项主症，其余太阳条文都在这三项基础上加减，读条文先回到提纲定位。"},"2":{"tags":["中风","表虚","汗出","脉缓"],"plain":"同为太阳病，若发热同时汗出、怕风、脉缓，这是「太阳中风」，即表虚证。中风不是今天说的脑卒中，是风邪袭表、卫强营弱，腠理疏松故汗出，邪浅故脉缓。","mech":"风邪袭表，卫强营弱，营卫不和，腠理疏松。","point":"太阳中风＝表虚＝有汗＝脉缓→桂枝汤。与第3条必须对读记忆。"},"3":{"tags":["伤寒","表实","无汗","脉紧"],"plain":"若恶寒明显、身体疼痛、呕逆，脉阴阳俱紧，为「太阳伤寒」，即表实证。寒邪束表，腠理闭密故无汗；「或已发热或未发热」说明郁热程度不同，发热迟早不定。","mech":"寒邪束表，腠理闭塞，营阴郁滞。","point":"太阳伤寒＝表实＝无汗＝脉紧→麻黄汤。第2、3条是全书最基本的一组对照。"},"4":{"tags":["传经","不传","脉数急"],"plain":"伤寒第一天邪在太阳，脉安静不变说明病还停在表，不传经；若想吐、烦躁、脉数急，是邪正交争加剧、将要传经的征兆。","mech":"邪在表、正气未衰则不传；脉数急、躁烦为邪势渐盛、枢机不利。","point":"判断是否传经看三件事：躁烦、欲吐、脉数急。这是全书传变思想的起点。"},"6":{"tags":["温病","误治","风温"],"plain":"发热而口渴、不恶寒是温病而非伤寒。误用辛温发汗则身灼热，转为风温；风温再误下则小便不利、直视失溲；再误火则发黄、惊痫、瘛疭。误一次、病程延一步。","mech":"温邪热盛津伤，误以辛温助热，更伤津液。","point":"温病禁用辛温发汗。「一逆尚引日，再逆促命期」讲的是误治的叠加伤害。"},"7":{"tags":["发热","阴病","阳病"],"plain":"有发热恶寒的病发于阳，无热只恶寒的病发于阴。发于阳七日愈，发于阴六日愈，是以阳数七、阴数六推算病程。","mech":"以发热与否作为区分阳病与阴病的分水岭。","point":"「发热」是辨阴阳的第一把尺，与厥阴篇「厥热胜复」遥相呼应。"},"12":{"tags":["桂枝汤","表虚","营卫不和","鼻鸣干呕"],"plain":"太阳中风的代表方证。「阳浮而阴弱」：阳脉浮而阴脉弱——卫阳浮越于外故发热，营阴弱于内故汗出。啬啬恶寒是怕冷，淅淅恶风是怕风，翕翕发热是发热轻而绵持续。鼻鸣干呕是表邪牵动鼻窍与胃气。","mech":"风寒袭表，卫强营弱，营卫不和，卫外失固。","point":"桂枝汤的核心是「有汗」。它的作用是解肌而非发汗，服后啜热稀粥、温覆取微汗。"},"13":{"tags":["桂枝汤","提纲证"],"plain":"头痛、发热、汗出、恶风——桂枝汤证最精简的写法。抓住「汗出」二字，桂枝汤证就锁定了。","mech":"卫强营弱，营卫不和。","point":"学方先学最短条文：此条就是桂枝汤的提纲证。"},"16":{"tags":["坏病","随证治之","误治"],"plain":"汗、吐、下、温针四种误治用过，病仍不解，这就不是原本的太阳中风了，桂枝汤不再适用。「观其脉证，知犯何逆，随证治之」是全书最重要的治疗原则：看当下证候，不追原来的病。","mech":"误治伤正，证候已非原本，治当随机应变。","point":"「随证治之」是辨证论治的纲领句，也是本程序「症状推演」的立论依据。"},"20":{"tags":["桂枝加附子汤","亡阳","自汗漏止"],"plain":"发汗太过，汗漏不止（自汗不断），恶风加重，小便难，四肢拘急难以屈伸——这是阳随汗泄、卫阳虚、固表失职。用桂枝汤加附子，扶阳固表。","mech":"误汗伤阳，卫阳虚不能固表，筋脉失于温养。","point":"「汗漏不止」是关键。此类证仍见恶风脉浮，但绝不可再用麻黄峻汗。"},"23":{"tags":["桂枝麻黄各半汤","身痒","表郁"],"plain":"病八九日像疟一样发作，发热恶寒、热多寒少、一日二三度发，不呕、大便正常。脉微缓是欲愈之象；脉微而恶寒则阴阳俱虚，不可再汗下吐。面色反有热色、身必痒，是邪郁肌表不得小汗出，用桂枝麻黄各半汤小发其汗。","mech":"表邪久留，营卫不和，郁而微热，欲解不得。","point":"「身痒」是表郁的标志；虚实要分清——脉微缓者不可再攻。"},"25":{"tags":["桂枝二麻黄一汤","比例","小发汗"],"plain":"服桂枝汤后大汗出、脉洪大，仍按桂枝汤法；若形似疟、一日再发，说明表邪未尽、营卫不和，改用桂枝二麻黄一汤——桂枝多麻黄少，微发其汗。","mech":"表邪未尽，营卫不和，虚实夹杂。","point":"从方名比例即可判断病势：桂枝多则表虚为主，麻黄多则表实为主。"},"26":{"tags":["白虎加人参汤","传入阳明","气津两伤"],"plain":"服桂枝汤后大汗出，随即大烦渴不解、脉洪大。这是邪热转盛、气津两伤，已非太阳表证而是阳明里热，津被热耗故加人参益气生津。","mech":"表邪入里化热，阳明经热炽盛，气津两伤。","point":"这是「太阳→阳明」的典型传变条文。大汗后大烦渴，是病机转折的信号。"},"27":{"tags":["桂枝二越婢一汤","脉微弱","不可峻汗"],"plain":"发热恶寒、热多寒少而脉微弱，说明阳气已虚，不能作汗解表，只宜极轻微发汗兼清郁热，用桂枝二越婢一汤（麻黄仅十八铢，另加石膏）。","mech":"表邪未解而阳气已虚，兼有郁热内扰。","point":"麻黄用量极轻，体现「虚人不可峻汗」。"},"29":{"tags":["误治","甘草干姜汤","芍药甘草汤","救误"],"plain":"病人脉浮、自汗出、小便数、心烦、微恶寒、脚挛急，本是阴虚津亏、筋脉失养，医生却按表虚用桂枝汤攻表，此误也。误后阳随汗脱而厥、咽干、烦躁吐逆：先甘草干姜汤复其阳；厥愈足温再用芍药甘草汤缓急舒筋；胃不和谵语则少与调胃承气汤；若重发汗又加烧针，则四逆汤。","mech":"误汗同时伤津与损阳：津伤则筋挛，阳伤则肢厥。","point":"「小便数＋自汗出」＝津液已虚的信号，不可再发汗。此条是仲景演示「救误」的完整范例。"},"31":{"tags":["葛根汤","项背强","无汗"],"plain":"项背强几几（项背拘急、俯仰不利）、无汗、恶风，为风寒外束、经脉失养，葛根汤主之。葛根升津舒经，麻黄发汗，桂枝芍药调营卫。","mech":"风寒束表，项背经脉失于濡养，气血不荣。","point":"与第14条桂枝加葛根汤对照：同为项背强，汗出恶风者用桂枝加葛根，无汗者用葛根汤。"},"35":{"tags":["麻黄汤","表实","喘","身痛"],"plain":"头痛发热、身疼腰痛、骨节疼痛、恶风、无汗而喘——太阳伤寒表实证的代表方证。麻黄开腠发汗，桂枝助阳解肌，杏仁降肺气，甘草调和。","mech":"寒邪束表，卫阳被郁，营阴郁滞，肺气失于宣降。","point":"麻黄汤证必「无汗」；喘是肺气不宣的标志。"},"38":{"tags":["大青龙汤","表寒里热","烦躁","禁忌"],"plain":"太阳中风而脉浮紧、发热恶寒、身痛、不汗出而烦躁——表寒里热，烦躁是郁热在里。表寒重须麻黄峻发，里有郁热须石膏清热，故大青龙汤麻黄用至六两而加石膏。","mech":"风寒束表，郁热内扰，表里同病。","point":"原文自带禁忌：脉微弱、汗出恶风者不可服，服之则厥逆筋惕肉瞤，因麻黄过峻阳随汗脱。"},"39":{"tags":["大青龙汤","身重","排除少阴"],"plain":"伤寒脉浮缓、身不疼但重、乍有轻时、无少阴证——表寒里热而以里热为主，身重为湿郁气机不利，用大青龙汤发之。","mech":"表有寒、里有郁热，湿阻气机故身重乍轻乍重。","point":"「无少阴证」是排除法：防与少阴病身重混淆，是条文中的鉴别意识。"},"40":{"tags":["小青龙汤","寒饮","或然证"],"plain":"表证不解而心下有水气，寒饮内停则干呕、咳、渴、下利、噎、小便不利、少腹满，或喘。麻黄解表散寒，细辛干姜温化寒饮，五味子芍药敛肺柔肝，半夏降逆。","mech":"风寒束表，水饮内停于中焦，寒饮上逆。","point":"全书「或」字最多的一条。小青龙汤证就是一组或然证：可渴、可利、可噎、可小便不利。"},"43":{"tags":["桂枝加厚朴杏子汤","误下","喘"],"plain":"太阳病误下之后出现微喘，是表邪未解而里气壅滞。仍当解表，但加厚朴降气除满、杏仁降肺平喘。","mech":"误下伤中，气机壅滞，肺失宣降。","point":"误下后喘，要分清「表未解」与「表已解」，这是方证取舍的关键。"},"47":{"tags":["自衄","邪有出路","表实"],"plain":"表实（脉浮紧、无汗）而自行衄血，热随衄而解，邪有出路则愈。","mech":"邪热壅盛，迫血妄行；衄后邪随血解。","point":"「自衄者愈」——出血是机体自解的一种出路。与第55条正好对照。"},"48":{"tags":["二阳并病","汗出不彻","小发汗"],"plain":"太阳病发汗不透，邪转属阳明，续自微汗出、不恶寒，但太阳证未罢。此时不可攻下，攻下为逆，只宜小发汗。若面色缘缘正赤，是阳气郁在表面，当用熏法取汗。","mech":"太阳未解、阳明已受，两经并见。","point":"并病的处理原则：表未解先解表，汗不透则小发汗，切忌攻下。"},"53":{"tags":["营卫不和","自汗","桂枝汤"],"plain":"病人经常自汗出，这是营气本身调和，但与卫气不和谐（卫外不固），所以外不谐。仍用桂枝汤调和营卫，荣卫和则愈。","mech":"营卫不和，卫阳失固，腠理疏松故常自汗。","point":"解释了「自汗」的两层含义：一是表虚有汗，二是营卫不和——两者都用桂枝汤。"},"55":{"tags":["衄后表实","麻黄汤"],"plain":"伤寒表实本应发汗，因未发汗而致衄，仍用麻黄汤发汗。说明衄血之后邪仍在表，表实未解仍可发汗。","mech":"表实未解，衄后邪仍壅于肌表。","point":"与第47条对照阅读：第47条「自衄者愈」是邪解，本条是衄后表实仍在，仍当汗。"},"63":{"tags":["麻杏石甘汤","邪热壅肺","汗出而喘"],"plain":"发汗后不可再行桂枝汤；汗出而喘、无大热（没有高热却有喘），说明邪热壅肺而表邪未解。用麻黄杏仁甘草石膏汤：麻黄宣肺平喘，石膏清肺热，杏仁降气。","mech":"邪热壅肺，肺失宣降。","point":"「无大热」是关键——这不是阳明经热，而是肺热。"},"68":{"tags":["芍药甘草附子汤","误汗伤阳","虚证"],"plain":"发汗后病不解，反而更怕冷，这是阳气虚（不是表邪未解），用芍药甘草附子汤温阳柔筋止痛。","mech":"误汗伤阳，筋脉失于温养而拘急。","point":"与第20条比较：第20条是「汗漏不止＋小便难」，本条是「病不解反恶寒」，都是表证里藏着虚证。"},"71":{"tags":["五苓散","蓄水","津伤"],"plain":"发汗后大汗出，胃津被伤而干，烦躁不得眠、想喝水——应少量多次饮水，令胃气和则愈。若脉仍浮、小便不利、微热消渴，是水停下焦、膀胱气化不利（汗后津伤而水道不利），用五苓散利水渗湿、温阳化气。","mech":"汗后伤津，兼水湿内停、膀胱气化不利。","point":"五苓散证的关键组合是：小便不利＋口渴＋微热。第72条可作互证。"},"72":{"tags":["五苓散","烦渴"],"plain":"发汗已，脉浮数、烦渴，用五苓散。脉浮是邪未尽，浮数加烦渴说明津伤而水道不利，水停下焦。","mech":"表邪未尽，津伤水停，气化不利。","point":"与第71条合看：一为「汗后」，一为「发汗已」，同为五苓散证。"},"91":{"tags":["救里救表","四逆汤","先里后表"],"plain":"伤寒误下，下利清谷不止而身疼痛，此时里虚为急，当先救里（四逆汤）；服药后若身疼痛自愈、大便转调，说明里和而表未解，再当救表（桂枝汤）。确立了「先里后表」的治则。","mech":"误下伤阳，脾胃虚寒，清阳不达肌表故身痛。","point":"身痛既可属太阳（表实），也可属太阴（里虚），鉴别全看二便与脉。"},"92":{"tags":["脉沉","四逆汤","邪入里"],"plain":"病发热头痛，脉反沉（沉主里），若不愈且身体疼痛，说明邪已入里、阳气虚，应救其里用四逆汤。","mech":"表邪不解而里阳已衰。","point":"脉浮主表、脉沉主里，是判断传变的硬指标。"},"95":{"tags":["荣弱卫强","桂枝汤"],"plain":"太阳病发热汗出，是荣弱卫强（营阴不足、卫阳有余）所致，卫强则逼津外泄。欲解邪风者，宜桂枝汤。","mech":"营弱卫强，营卫不和。","point":"「荣弱卫强」是桂枝汤证最经典的病机表述，比第12条更直白。"},"96":{"tags":["小柴胡汤","寒热往来","胸胁苦满"],"plain":"伤寒五六日，邪入半表半里：往来寒热、胸胁苦满、默默不欲饮食、心烦喜呕。还可「或」见胸中烦而不呕、口渴、腹中痛、胁下痞硬、心下悸、小便不利、不渴身微热、咳。小柴胡汤主之。","mech":"邪踞少阳，枢机不利，胆火内郁，三焦失于疏畅。","point":"少阳病的应用原则是「但见一证便是，不必悉具」（第101条），不必等九个症状全齐。"},"97":{"tags":["小柴胡汤","正邪分争","邪高痛下"],"plain":"血弱气尽时腠理开，邪气乘虚而入，与正气相搏结于胁下，正邪分争故往来寒热休作有时；脏腑相连故胁痛牵引少腹；邪在上而痛在下故呕吐。服小柴胡汤后若口渴，说明邪转属阳明，当按阳明法治疗。","mech":"邪正相搏于少阳，枢机壅郁，胆胃不和。","point":"「邪高痛下」——上段胸胁症状属少阳，下段腹痛由脏腑相连而来。"},"100":{"tags":["小建中汤","腹中急痛","缓急止痛"],"plain":"伤寒脉阳涩阴弦，按理当腹中急痛，先与小建中汤（桂枝汤倍芍药加胶饴），缓中补虚、止痛；不差再与小柴胡汤。","mech":"中焦虚寒，肝木乘脾，筋脉失养而拘急。","point":"小建中汤＝桂枝汤＋芍药倍量＋胶饴，是「甘温除热」的思路来源。"},"101":{"tags":["但见一证","蒸蒸而振","小柴胡汤"],"plain":"伤寒或中风，只要出现柴胡证中的一项就可诊断，不必症状全备。若误下后柴胡证仍在，仍可用小柴胡汤，服后「蒸蒸而振」随即发热汗出而解。","mech":"少阳枢机得利则邪有出路，服汤后邪正相争、枢机转通。","point":"「但见一证便是」是少阳辨证的宽松原则；「蒸蒸而振」是药后向愈的良性反应。"},"103":{"tags":["大柴胡汤","少阳阳明同病"],"plain":"少阳病过经十余日被反复误下，柴胡证仍在者先与小柴胡汤；若呕不止、心下急、郁郁微烦，说明少阳之邪并入阳明、里实已成，用大柴胡汤攻下。","mech":"少阳兼阳明腑实，枢机不利兼里热结实。","point":"大柴胡汤＝小柴胡汤去人参、甘草、大枣，加枳实、大黄，芍药倍量、生姜加量。"},"104":{"tags":["柴胡加芒硝汤","先表后里","潮热"],"plain":"伤寒十三日不解，胸胁满而呕、日晡潮热、已而微利。原本是柴胡证，医生用丸药攻下致利——治法不对。潮热说明有里实，应先小柴胡汤解外，再用柴胡加芒硝汤清泄里热。","mech":"少阳未解而阳明里实已成，攻下失法伤中。","point":"「先宜服小柴胡汤以解外，后以柴胡加芒硝汤主之」——分步治疗的范例。"},"105":{"tags":["调胃承气汤","热结旁流","误下"],"plain":"伤寒过经而谵语，是里有热；当用汤药攻下。若小便利则大便应硬，医生却用丸药攻下导致下利；今脉反和，说明里实仍在（热结旁流），用调胃承气汤。","mech":"阳明热结，燥屎内结而见下利，即热结旁流。","point":"谵语＋下利＋脉和＝热结旁流，绝不可误作虚寒下利而用理中。"},"106":{"tags":["桃核承气汤","蓄血","先解表"],"plain":"太阳病不解，邪热随经入里与血结于下焦（蓄血），少腹急结、小便自利、其人如狂。血自下则愈。若外证未解，先解表，外解后再用桃核承气汤攻下瘀热。","mech":"太阳随经，瘀热在里，蓄血于下焦。","point":"蓄血与蓄水的鉴别：小便自利（血证）vs 小便不利（水证）；狂vs 晕。"},"111":{"tags":["火劫","发黄","阴阳俱虚"],"plain":"太阳中风用火劫发汗，两阳相熏灼，身发黄；阳盛则衄、阴虚则小便难；阴阳俱虚则身体枯燥、但头汗出、腹满微喘、口干咽烂，甚至谵语哕、手足躁扰。","mech":"火劫伤津动血，阴阳俱虚。","point":"误治叠加的典型例证，可与第6条合看：温病与火劫，邪热皆被助长。"},"124":{"tags":["抵当汤","蓄血重证","少腹硬满"],"plain":"太阳病六七日表证仍在，脉微而沉，不结胸而发狂——热在下焦，少腹硬满、小便自利，是瘀热在里的蓄血重证，用抵当汤破血逐瘀。","mech":"邪热与宿血结于下焦，瘀热互结，其人如狂。","point":"抵当汤比桃核承气汤攻伐峻烈（水蛭、虻虫），用于证重者。"},"131":{"tags":["结胸","痞","误下"],"plain":"病发于阳（表热）而误下，热入与痰饮相结成结胸；病发于阴而误下，气机痞塞成痞。结胸项亦强、如实痉，宜大陷胸丸缓攻。","mech":"误下伤中，表邪内陷，或热实结聚（结胸）成无形气滞（痞）。","point":"结胸与痞的分野：结胸有形、硬痛拒按；痞无形、按之濡、痛不拒按。"},"134":{"tags":["大陷胸汤","心下石硬","懊憹"],"plain":"表证未解而误下，脉动数变迟，膈内拒痛、胃中空虚，客气动膈，短气躁烦、心中懊憹，阳气内陷，心下因硬而成结胸，大陷胸汤（甘遂、芒硝、大黄）峻下逐饮。","mech":"表邪内陷与痰水互结于心下，热实壅盛。","point":"用峻下方必须有实证依据：心下石硬、痛不可近、脉沉紧。"},"142":{"tags":["并病","针刺","禁汗"],"plain":"太阳与少阳并病，头项强痛，或眩冒，时如结胸、心下痞硬。当刺大椎第一间、肺俞、肝俞，慎不可发汗，发汗则谵语、脉弦；五日谵语不止，当刺期门。","mech":"两经同病，郁热上扰，枢机与营卫俱不利。","point":"仲景用针刺法的代表条文：说明治疗不只靠汤药，也靠经络俞穴。"},"146":{"tags":["柴胡桂枝汤","两解太阳少阳"],"plain":"伤寒六七日，发热微恶寒、支节烦疼、微呕、心下支结，外证未去——太阳表证未解而少阳之证已现，用柴胡桂枝汤两解太阳、少阳。","mech":"太阳少阳合病，营卫不和兼枢机不利。","point":"柴胡桂枝汤＝小柴胡汤＋桂枝汤（桂枝、芍药各减半），是「合方」的典范。"},"149":{"tags":["半夏泻心汤","痞","辛开苦降"],"plain":"柴胡证具而误下，柴胡证仍在者仍用小柴胡汤；若心下满而硬痛，是结胸用大陷胸汤；若但满不痛是痞，宜半夏泻心汤。半夏泻心汤辛开苦降、寒热平调、补中降逆。","mech":"误下伤中，寒热错杂于中焦，胃失和降。","point":"痞证提纲：心下痞，按之濡，其脉关上浮。泻心汤系列五方（泻心、生姜、甘草、大黄、附子）皆治痞。"},"152":{"tags":["十枣汤","悬饮","逐水"],"plain":"太阳中风表解后，心下痞硬满、引胁下痛、干呕短气、漐漐汗出——水饮停于胸胁（悬饮），攻逐水饮用十枣汤（芫花、甘遂、大戟）。","mech":"水饮壅盛于胸胁，气机逆乱。","point":"十枣汤峻下逐水，宜清晨空腹服，得快下后以糜粥自养，不可久攻。"},"157":{"tags":["生姜泻心汤","干噫食臭","寒热错杂"],"plain":"汗解之后胃中不和，心下痞硬、干噫食臭（嗳气带食腐味）、胁下有水气、腹中雷鸣下利——中焦寒热错杂兼水气，用生姜泻心汤。","mech":"胃虚水气内停，寒热错杂，胃失和降。","point":"生姜泻心汤加重生姜以散水气，是半夏泻心汤加水气之变方。"},"159":{"tags":["赤石脂禹余粮汤","理中者理中焦","利小便"],"plain":"服泻心汤后利不止，再用理中汤（理中焦）效果更差——说明利在下焦而非中焦，应以赤石脂禹余粮汤涩肠止利；仍不止当利其小便（分利水湿）。","mech":"误治伤正，脾肾不固，滑脱失禁。","point":"「理中者，理中焦」——定位判断的典范。治下利有温、涩、利三法。"},"172":{"tags":["黄芩汤","合病","协热下利"],"plain":"太阳与少阳合病而下利，是热利，用黄芩汤（黄芩、芍药、甘草、大枣）清热止利；若呕吐则加半夏生姜。","mech":"少阳胆热下陷大肠，协热下利。","point":"黄芩汤是「和解清热止利」的代表，后世治湿热痢疾常取其法。"},"173":{"tags":["黄连汤","上热下寒","腹痛"],"plain":"伤寒胸中有热（上部有热）、胃中有邪气（中部有寒邪）、腹中痛、欲呕吐——上热下寒、寒热格拒于中焦，用黄连汤（黄连、甘草、干姜、桂枝、人参、半夏、大枣）。","mech":"寒热格拒于中焦，胃失和降。","point":"与半夏泻心汤鉴别：黄连汤去黄芩而加桂枝，偏治上热下寒、腹痛为主。"},"263":{"tags":["提纲","口苦","咽干","目眩"],"plain":"少阳病的提纲只有三症：口苦是胆火上炎，咽干是津液受伤（胆胃不和、津不上承），目眩是少阳枢机不利、清阳不升浊阴上扰。","mech":"邪踞少阳，胆火内郁，枢机不利。","point":"提纲三症——口苦、咽干、目眩——是少阳的「名片」，见三症即要考虑少阳。"},"264":{"tags":["少阳中风","三禁","耳聋目赤"],"plain":"少阳中风，两耳无所闻、目赤、胸中满而烦。少阳枢机郁滞，汗、吐、下三禁——误吐下则悸而惊。","mech":"少阳经气郁滞，胆火上炎。","point":"少阳三禁：不可汗、不可吐、不可下（分别见第101、264、265条）。"},"265":{"tags":["脉弦细","少阳禁汗","误汗转阳明"],"plain":"伤寒脉弦细、头痛发热，属少阳。少阳不可发汗，发汗则谵语——这是邪传阳明（胃），胃和则愈，胃不和则烦躁心悸。","mech":"少阳误汗，津液受伤，邪热内陷阳明。","point":"「少阳误汗→阳明」是误治致传的典型，与第101、103条合看。"},"179":{"tags":["三阳阳明","脾约","来源"],"plain":"阳明病的来源有三：太阳阳明（脾约，津液偏渗而大便难）、正阳阳明（胃家实，胃肠燥热结实）、少阳阳明（误汗利小便，津伤而胃中燥实）。","mech":"阳明病的成因是津液被伤、胃肠失润或燥热内结。","point":"辨阳明先辨来源：经太阳而来、误治而来，还是阳明本经自病。"},"180":{"tags":["提纲","胃家实","核心矛盾"],"plain":"「胃家实」三字是阳明病的总纲。胃家指胃肠；实指邪气盛，或有形实邪（燥屎）内结，或无形燥热内炽。阳明的一切证候，都从「燥热与津液的对立」展开。","mech":"邪热入里，与肠中糟粕搏结，或热炽津伤。","point":"阳明病的核心矛盾是：热盛＋津伤。一边攻下、一边顾护津液，全篇都在做这件事。"},"182":{"tags":["阳明外证","恶热","不恶寒"],"plain":"阳明病的外在表现是身热、汗自出、不恶寒反恶热。不恶寒说明邪已不在表——阳明主里、主燥金。","mech":"里热蒸迫，津液外泄。","point":"恶寒属太阳，反恶热属阳明——这是表里的分界线。"},"185":{"tags":["转属阳明","汗出不彻"],"plain":"本是太阳病，初发汗时汗出不透，因而转属阳明；或伤寒发热无汗、呕不能食，反而汗出濈濈然，也是转属阳明。「转属」是病机由表入里的动态过程。","mech":"表邪不解，汗出不彻，邪热内陷胃肠。","point":"「汗出不彻」是转属阳明最重要的机制，也解释了为什么第48条只可小发汗。"},"187":{"tags":["系在太阴","湿","转属阳明"],"plain":"伤寒脉浮缓、手足自温，是病系在太阴（脾）。太阴身当发黄，若小便自利则不能发黄（湿有出路）；至七八日大便变硬，则转属阳明。","mech":"湿邪困脾，脾运不健，湿郁化热则发黄。","point":"太阳→太阴→阳明：同一个「脉浮缓手足温」的病人，因小便与大便而走向不同。"},"190":{"tags":["阳明中风","能食","胃气"],"plain":"阳明病能食的叫「中风」（胃中有热，能受纳），不能食的叫「中寒」（胃中无热，津液不布）。这是以纳食判断胃气强弱，进而决定可否攻下。","mech":"胃中无热则津液不布，受纳失常。","point":"「阳明中风／中寒」与「太阳中风／伤寒」同名不同义，须按篇次分辨。"},"194":{"tags":["胃中虚冷","不可攻","哕"],"plain":"阳明病不能食，若攻其热必哕（呃逆），因为胃中虚冷。本已虚，还攻下会更伤。","mech":"胃中虚寒，误攻则中气逆乱。","point":"「不能食」未必是实——这是阳明篇里的重要反证。"},"199":{"tags":["发黄","湿热","懊憹"],"plain":"阳明病无汗、小便不利、心中懊憹，身必发黄。这是热与湿相合、郁于肌肤。","mech":"湿热相合，郁蒸肌肤，胆汁外溢。","point":"阳明发黄的病机是「湿热内蕴」，与太阴寒湿发黄不同。"},"201":{"tags":["脉浮紧","潮热","盗汗"],"plain":"阳明病脉浮而紧必潮热（邪热入里与阳明相搏），只浮者必盗汗出（邪未入里而逼津外泄）。","mech":"浮紧主里实，浮而不紧主表未解。","point":"同是脉浮，紧与不紧决定病在里还是在表。"},"203":{"tags":["亡津液","大便难","数小便"],"plain":"阳明病本自汗出，医生又重发汗，病本已好但仍微烦不解，多是大便硬。原因是反复发汗亡津，胃中干燥。数小便次数，若小便次数减少，是津液还归于胃，燥屎将去，大便不久自通。","mech":"津液枯竭，肠燥屎结。","point":"用小便次数推断津液与大便——《伤寒论》中很特色的诊法。"},"206":{"tags":["不可下","面赤","发黄"],"plain":"阳明病面色合色赤（满面通红）不可攻下，攻下后必发热发黄、小便不利。因为面赤是阳气怫郁在表，攻下伤津，邪热内陷。","mech":"阳郁在表，误下伤津则邪热内陷化湿。","point":"阳明篇也有「不可下」——面赤即是明证。"},"207":{"tags":["调胃承气汤","心烦","攻下阶梯"],"plain":"阳明病不吐不下、心中烦，说明热结在胃肠而尚未成大结，用调胃承气汤缓下热结。","mech":"胃肠燥热内结，尚未成硬结。","point":"调胃承气、小承气、大承气是攻下三方的强度阶梯，用量与峻缓依次递增。"},"208":{"tags":["大承气汤","小承气汤","外未解"],"plain":"阳明病脉迟、汗出不恶寒、身重短气腹满而喘、有潮热——表已解、里已实。手足漐漐汗出说明大便已硬，用大承气汤。若汗多、微发热恶寒说明外未解、热不潮，未可用承气；若仅腹大满不通，可用小承气汤微和胃气，不要大泄下。","mech":"阳明腑实，燥屎内结，气机不通，腑气不降。","point":"用大承气须「痞满燥实」俱全：心下痞、腹满、大便不通、腹痛拒按、潮热。"},"209":{"tags":["试药法","转矢气","燥屎"],"plain":"潮热、大便微硬可与大承气汤；若不大便六七日难测有无燥屎，先少与小承气汤：汤入腹中转矢气（放屁）说明有燥屎，可以攻；不转矢气说明只是初头硬、后面溏，不可攻。","mech":"以药测证，用排除法确定有无燥屎。","point":"「转矢气」是燥屎存在与否的关键判断法，也是试探性治疗的安全阀。"},"210":{"tags":["谵语","郑声","预后"],"plain":"实则谵语（神志不清、语无伦次），虚则郑声（重语、语声低微，神志不清但明白）。直视、谵语、喘满，或下利，都是死证。","mech":"实热扰心则谵语，正虚神浮则郑声。","point":"谵语与郑声是阳明篇的虚实分水岭；预后要看直视、喘满、下利三项。"},"212":{"tags":["日晡潮热","大承气汤","循衣摸床"],"plain":"吐下后不解、不大便五六日至十余日、日晡潮热、不恶寒、谵语如见鬼状，甚则不识人、循衣摸床、惕而不安、微喘直视。脉弦者生、涩者死。微者但发热谵语者用大承气汤，服一服利则止后服。","mech":"阳明腑实重证，热毒内陷，扰乱心神。","point":"「日晡潮热」是阳明的标志性时间节律（申时，约下午3–5点热势最盛）。"},"215":{"tags":["燥屎","不能食","谵语"],"plain":"阳明病谵语有潮热而反不能食，说明胃中必有燥屎五六枚；若能食，只是大便硬而已。二者区别就在「不能食」。","mech":"燥屎内结，胃气受阻，纳食不能。","point":"谵语＋潮热＋不能食＝燥屎重证用大承气；只是能食而便硬则不必峻攻。"},"219":{"tags":["三阳合病","口不仁","危重"],"plain":"三阳合病（太阳阳明少阳同时受邪）：腹满、身重难以转侧、口不仁（口舌麻木）、面垢、谵语、遗尿。发汗则谵语，下之则额上生汗、手足厥冷。若自汗出则用白虎汤。","mech":"三阳合邪，热盛津伤，腑气不通，神机失守。","point":"三阳合病是危重证，误治即厥逆——「合病」不等于「可发汗可下」。"},"220":{"tags":["二阳并病","太阳证罢","大承气汤"],"plain":"太阳证已罢，只发潮热、手足漐漐汗出、大便难而谵语，用大承气汤下之。","mech":"表邪已解，阳明腑实独存。","point":"「太阳证罢」是转属的判定语；罢则专从阳明论治。"},"223":{"tags":["猪苓汤","水热互结","阴伤"],"plain":"若脉浮、发热、渴欲饮水、小便不利，用猪苓汤，利水滋阴清热。这是阳明水热互结而阴液受伤。","mech":"水热互结，气化不利，兼阴液耗伤。","point":"猪苓汤与五苓散鉴别：五苓散偏阳虚寒化、太阳蓄水；猪苓汤偏阴伤有热、渴利并见。"},"229":{"tags":["胸胁满不去","小柴胡汤"],"plain":"阳明病发潮热、大便溏、小便自可、胸胁满不去——胸胁满提示邪仍在少阳，故用小柴胡汤，不可用承气汤。","mech":"少阳枢机不利兼阳明潮热。","point":"「胸胁满不去」是判据：只要少阳证在，就不能专事攻下。"},"236":{"tags":["茵陈蒿汤","但头汗出","阳黄"],"plain":"阳明病发热汗出（热有出路）则不能发黄；若但头汗出、身无汗、剂颈而还、小便不利、渴引水浆——热与湿郁在里，身必发黄，用茵陈蒿汤。","mech":"湿热郁蒸，胆汁不循常道而外溢。","point":"阳明发黄属湿热（阳黄）。与太阴寒湿发黄（阴黄）治法相反。"},"237":{"tags":["喜忘","蓄血","抵当汤"],"plain":"阳明证其人喜忘，必有蓄血。因为本有久瘀血，故令喜忘。大便虽硬反易，其色必黑，用抵当汤下之。","mech":"瘀血内阻，神志失养；热与血结。","point":"「屎虽鞕，大便反易，其色必黑」是蓄血的独特指征。"},"243":{"tags":["吴茱萸汤","食谷欲呕","胃中寒"],"plain":"食谷欲呕属阳明，用吴茱萸汤（吴茱萸、人参、生姜、大枣）。服汤反剧者属上焦（原文如此，为特殊情形，当审证）。","mech":"胃中虚寒，浊阴上逆。","point":"吴茱萸汤治三证：阳明食谷欲呕、少阴吐利烦躁、厥阴干呕吐涎沫头痛。"},"247":{"tags":["麻子仁丸","脾约","润下"],"plain":"趺阳脉浮而涩，胃气强则小便数、脾受约束则大便硬，这是「脾约」。用麻子仁丸润肠通便。","mech":"胃强脾弱，津液偏渗于膀胱，肠失濡润。","point":"麻子仁丸是「润下」代表，属脾约证——不是燥屎结实，不能用大承气。"},"252":{"tags":["急下","目中不了了","大承气汤"],"plain":"伤寒六七日，目中不了了（视物昏花）、睛不和（眼珠转动不灵）、无表里证、大便难、身微热——热结在里、津液将竭的急下证，宜大承气汤。","mech":"热结下焦，津液欲竭，目失所养。","point":"与第253、254条同为「急下之」三证：目中不了了、时发热微烦、腹满痛。"},"260":{"tags":["茵陈蒿汤","橘子色","黄疸"],"plain":"伤寒七八日，身黄如橘子色、小便不利、腹微满者，用茵陈蒿汤。","mech":"湿热蕴结中焦，胆汁泛溢肌肤。","point":"「如橘子色」是阳黄的色诊标志。"},"262":{"tags":["麻黄连轺赤小豆汤","瘀热在里","阳黄"],"plain":"伤寒瘀热在里，身必黄，用麻黄连轺赤小豆汤——发汗解表兼清热利湿退黄，用于阳黄兼表之证。","mech":"瘀热在里，湿热郁蒸，兼有表邪。","point":"与茵陈蒿汤对照：后者专治阳明湿热偏里者，此方兼解表。"},"273":{"tags":["提纲","腹满","自利","误下"],"plain":"太阴病腹满而吐、食不下、自利益甚、时腹自痛。脾主运化，脾阳虚则运化无力而腹满食少；胃气上逆则吐；脾不统摄则下利；寒凝气滞则腹痛。若误下必胸下结硬（邪陷入里、结聚成痞）。","mech":"脾阳虚，寒湿内盛，中焦运化失常。","point":"太阴病性质是「脾阳虚、寒湿盛」，与阳明的「胃家实」正好相反，一虚一实。"},"274":{"tags":["太阴中风","四肢烦疼","欲愈"],"plain":"太阴中风，四肢烦疼，脉阳微阴涩而长者，为欲愈。阳脉微表示阳气渐复，阴脉涩而长表示寒湿渐去。","mech":"阳气渐复而寒湿未尽，正胜邪退之象。","point":"太阴中风「四肢烦疼」要与太阳中风「身痛」区别：太阳是表痛，太阴是四肢烦疼。"},"276":{"tags":["太阴脉浮","桂枝汤"],"plain":"太阴病脉浮者可以发汗，宜桂枝汤。太阴本为里虚寒，脉浮说明邪仍有外达之机、营卫不和，可用桂枝汤调和营卫以解肌。","mech":"中阳不足而营卫不和，邪有外达之机。","point":"太阴病用桂枝汤的条件是「脉浮」，体现方随证转、不可执方。"},"277":{"tags":["自利不渴","四逆辈","温法"],"plain":"自利而不渴的属太阴，因为脏有寒，应当温之，宜服四逆辈（理中、四逆一类温中方）。","mech":"脾肾阳虚，中焦失运，津液不上承故不渴。","point":"「自利不渴」是太阴病的辨证眼目。与少阴「自利而渴」（虚热引水自救）正好成对。"},"278":{"tags":["暴烦下利","脾家实","腐秽当去"],"plain":"伤寒脉浮缓、手足自温系在太阴。太阴当发身黄，若小便自利则不能发黄；至七八日虽暴烦下利日十余行，必自止，因为脾家实、腐秽当去。","mech":"脾阳渐复，腐秽随运化而下，邪有出路。","point":"「暴烦下利必自止」是推陈致新，与虚寒下利（不止）判然不同。"},"279":{"tags":["桂枝加芍药汤","桂枝加大黄汤","误下转太阴"],"plain":"本是太阳病，医生反下之，因而腹满时痛——误下伤脾，病属太阴。用桂枝加芍药汤（芍药倍量）温脾缓急止痛；痛甚大实者用桂枝加大黄汤。","mech":"误下伤脾，中阳受损，肝脾不和。","point":"桂枝加芍药汤＝桂枝汤＋芍药倍量，是太阳误下转太阴的典型方证。"},"280":{"tags":["脉弱","胃气弱","减量"],"plain":"太阴病脉弱，病人继续自便利，若该用大黄、芍药也宜减量——因为他胃气弱、易动（攻伐易致变证）。","mech":"中气虚弱，攻伐药易致脾胃更伤。","point":"用药要顾护脾胃中气，是「因人制宜」的体现。"},"281":{"tags":["提纲","但欲寐","脉微细"],"plain":"少阴病提纲只有两项：脉微细、但欲寐。脉微是阳气虚，微细是阴血亦不足；但欲寐是阳气虚衰、机能衰退、精神萎靡的表现。","mech":"心肾虚衰，元气不足，机能低下。","point":"提纲仅两症，抓住「但欲寐」三字，就抓住了少阴病的生机衰退。"},"282":{"tags":["小便白","下焦虚寒","引水自救"],"plain":"少阴病欲吐不吐、心烦、但欲寐；五六日自利而渴的属少阴，是虚证所以引水自救。若小便色白，说明少阴病形悉具——因为下焦虚有寒，不能制水，所以小便清白。","mech":"肾阳不足，气化失司，摄水无权。","point":"「小便白」是少阴寒化的关键指征；少阴热化则小便黄赤而少。"},"283":{"tags":["亡阳","汗出","咽痛吐利"],"plain":"病人脉阴阳俱紧而反汗出，是亡阳，属少阴。亡阳则咽痛而复吐利。","mech":"阳气外脱，阴寒内盛。","point":"脉紧（寒）而汗出（阳脱）是危候——紧脉反见汗出，多属坏证。"},"285":{"tags":["脉细沉数","禁汗","在里"],"plain":"少阴病脉细沉数，病为在里，不可以发汗。细主虚、沉主里、数主热。","mech":"邪在里而正气虚，发汗则更伤阳。","point":"少阴三禁之一：禁汗。"},"286":{"tags":["脉微","禁汗禁下","亡阳"],"plain":"少阴病脉微不可发汗（亡阳故也）；尺脉弱涩的也不可下之。少阴是全身性虚衰，汗下皆所不及。","mech":"阳气衰微，阴阳俱虚，禁攻伐。","point":"少阴三禁：禁汗、禁下，只宜温宜清。"},"287":{"tags":["脉紧反去","欲解","自愈"],"plain":"少阴病脉紧，至七八日自下利，脉暴微、手足反温、脉紧反去者，为欲解也，虽烦下利必自愈。","mech":"邪去正复，阳气来复而寒象自除。","point":"判愈看「脉紧反去」——紧去是邪退。"},"293":{"tags":["手足尽热","热在膀胱","便血"],"plain":"少阴病八九日，一身手足尽热者，以热在膀胱，必便血也。","mech":"少阴热化，邪热下移膀胱，灼伤血络。","point":"少阴病本应虚寒，反见手足尽热是变证，属热移下焦。"},"294":{"tags":["强发汗","下厥上竭","难治"],"plain":"少阴病但厥、无汗，而强发汗，必动其血。出血部位不定（从口鼻或从目出），称为「下厥上竭」，为难治。","mech":"下焦阳衰厥逆，强汗更伤阴血，阴阳离决。","point":"「下厥上竭」——下焦厥逆而血从上部妄出，是阴阳离决的危候。"},"295":{"tags":["死证","蜷卧","下利逆冷"],"plain":"少阴病恶寒、蜷卧而利、手足逆冷者，不治。少阴病见「四逆＋下利」是真阳衰微，预后不良。","mech":"真阳衰微，阴寒内盛，脏气败绝。","point":"少阴死证一：恶寒蜷卧、下利、手足逆冷（第296条：吐利躁烦四逆亦死）。"},"296":{"tags":["死证","躁烦","四逆"],"plain":"少阴病吐、利、躁烦、四逆者，死。","mech":"真阳衰绝，脏腑功能败乱。","point":"「躁烦」是少阴病危重的信号——由但欲寐转为躁烦。"},"300":{"tags":["死证","烦躁不得卧","转剧"],"plain":"少阴病脉微细沉、但欲卧、汗出不烦、自欲吐，至五六日自利，复烦躁不得卧寐者，死。","mech":"阳衰日重，阴阳离决，神失所守。","point":"「但欲寐」转为「烦躁不得卧寐」是少阴病由危转危的转折点。"},"301":{"tags":["麻黄细辛附子汤","直中少阴","助阳解表"],"plain":"少阴病始得之反而发热、脉沉——这是阳虚外感、邪直中少阴，用麻黄细辛附子汤助阳解表。麻黄得附子则发汗而不伤阳。","mech":"少阴阳衰，兼感外邪。","point":"直中少阴的代表方证。阳衰者传经快于邪盛者，故太阳病可径入少阴。"},"302":{"tags":["麻黄附子甘草汤","微发汗"],"plain":"少阴病得之二三日，因二三日尚无明显证候，宜微发汗，用麻黄附子甘草汤（去细辛，减麻黄）。","mech":"阳虚兼表，邪势轻浅，只宜微汗。","point":"与第301条对照：病初无证候者用甘草汤，有表证者用细辛汤。"},"303":{"tags":["黄连阿胶汤","不得卧","心肾不交"],"plain":"少阴病得之二三日以上，心中烦、不得卧——邪热内扰而阴液不济。用黄连阿胶汤（黄连、黄芩、芍药、阿胶、鸡子黄）滋阴降火、交通心肾。","mech":"少阴热化，肾水亏、心火亢，水火不济。","point":"「心中烦、不得卧」是少阴热化的标志证；与第319条猪苓汤同属水热互结而有别。"},"304":{"tags":["附子汤","背恶寒","灸法"],"plain":"少阴病得之一二日口中和（嘴里无特殊味道）、背恶寒——阳气虚、阴寒内盛，用附子汤，并灸之。","mech":"阳虚寒盛，背为阳位，背恶寒尤显。","point":"附子汤证关键：背恶寒、身体痛、手足寒、骨节痛、脉沉。"},"305":{"tags":["附子汤","寒湿留着"],"plain":"少阴病身体痛、手足寒、骨节痛、脉沉者，附子汤主之。这是寒湿留着于筋骨，阳气不足不能温煦。","mech":"阳虚寒湿，筋骨关节失于温养。","point":"与第304条合看：附子汤证是一组「阳虚 + 寒湿 + 筋骨失温」的组合。"},"309":{"tags":["吴茱萸汤","吐利","烦躁欲死"],"plain":"少阴病吐利、手足逆冷、烦躁欲死，用吴茱萸汤（吴茱萸、人参、生姜、大枣）。","mech":"少阴阳衰，浊阴上逆。","point":"与阳明第243条、厥阴第378条同方异治——同一方，三经三种用。"},"311":{"tags":["甘草汤","桔梗汤","咽痛"],"plain":"少阴病二三日咽痛，可与甘草汤（单味甘草，清火缓急利咽）；不差者用桔梗汤（加桔梗开咽利肺）。","mech":"少阴虚火上炎，咽喉不利。","point":"咽痛分轻重：轻者甘草汤，重者桔梗汤。"},"314":{"tags":["白通汤","下利","脉微"],"plain":"少阴病下利，白通汤主之（葱白、干姜、附子）。","mech":"下焦虚寒，肾阳不固，滑脱下利。","point":"白通汤证关键：下利＋脉微（阴盛格阳）。"},"315":{"tags":["白通加猪胆汁汤","格阳","脉暴出者死"],"plain":"少阴病下利脉微，与白通汤；利不止、厥逆无脉、干呕烦者，用白通加猪胆汁汤。服汤后脉暴出者死，微续者生。","mech":"阴盛格阳，阴阳不相顺接，汤药被格拒不入。","point":"加猪胆汁是反佐之法；「脉暴出者死，微续者生」是辨阴阳的生死线。"},"316":{"tags":["真武汤","水气","四逆"],"plain":"少阴病二三日不已至四五日，腹痛、小便不利、四肢沉重疼痛、自下利——这是有水气。或咳、或小便利、或下利、或呕。用真武汤（附子、茯苓、白术、芍药、生姜）温阳利水。","mech":"脾肾阳虚，水湿泛滥，内外皆水。","point":"真武汤与五苓散都利水：真武汤重在温阳（阳虚水泛），五苓散重在化气（膀胱气化不利）。"},"317":{"tags":["通脉四逆汤","里寒外热","假热"],"plain":"少阴病下利清谷、里寒外热、手足厥逆、脉微欲绝、身反不恶寒。其人面色赤，或腹痛，或干呕，或咽痛，或利止脉不出者，通脉四逆汤主之。","mech":"阴盛格阳，虚阳浮越于外。","point":"「里寒外热」是通脉四逆汤的病机标签；与四逆汤的区别在阳衰程度更重、假热更显。"},"318":{"tags":["四逆散","阳郁","肝脾不和"],"plain":"少阴病四逆，其人或咳、或悸、或小便不利、或腹中痛、或泄利下重者，四逆散主之（柴胡、芍药、枳实、甘草）透邪解郁、调和肝脾。","mech":"肝气郁结，阳气内郁不能外达四肢。","point":"四逆是「阳郁」而非「阳衰」——手足厥冷却不伴下利清谷、脉微欲绝。这是与四逆汤最关键的分界。"},"319":{"tags":["猪苓汤","水热互结","下利"],"plain":"少阴病下利、六七日，咳而呕渴、心烦不得眠者，猪苓汤主之。水热互结、阴液受损，利水而不伤阴。","mech":"水热互结，兼阴液耗伤，肺失宣降。","point":"与第223条同方：猪苓汤主治「水热互结而阴伤」这一共同病机。"},"320":{"tags":["急下","口燥咽干","大承气汤"],"plain":"少阴病得之二三日，口燥、咽干者，急下之，宜大承气汤。少阴热化、津液将竭的急下证。","mech":"热结下焦，津液枯竭。","point":"少阴亦有急下：第320条口燥咽干，与第321、322条同为少阴急下三证。"},"323":{"tags":["急温","脉沉","四逆汤"],"plain":"少阴病脉沉者，急温之，宜四逆汤。脉沉主里寒阳衰，宜速温不可迟疑。","mech":"里寒阳衰，非温不救。","point":"少阴急温与急下并见，是仲景「同病异治」最直观的示范。"},"324":{"tags":["不可下","胸中实","膈上寒饮"],"plain":"少阴病饮食入口则吐、心中温温欲吐而复不能吐，初得手足寒、脉弦迟——这是胸中有实邪，不可下，当吐之；若膈上有寒饮而干呕，则不可吐，当温之宜四逆汤。","mech":"胸中邪实与膈上寒饮须分辨，一宜吐一宜温。","point":"少阴篇的「似实而实虚」辨析，是全书最能体现同病异治的条文之一。"},"325":{"tags":["灸法","温其上","下利"],"plain":"少阴病下利、脉微涩、呕而汗出，必定大便次数反而增多——阳衰不运。应当温其上，用灸法温补上部阳气。","mech":"阳衰于下，中焦失运，浊阴不降。","point":"仲景用灸法温补上焦阳气的代表条文，与第304、343条合看。"},"326":{"tags":["提纲","消渴","气上撞心","吐蛔"],"plain":"厥阴病消渴（津液被耗、虚热灼津）、气上撞心（肝气上逆、厥阴经脉上巅）、心中疼热（内热灼心）、饥而不欲食（胃热则饥、但脾虚不运故不欲食）、食则吐蛔（胃寒蛔动，随食上出）、下之利不止（误下伤阴，阴阳离决）。","mech":"厥阴为阴尽阳生之地，阴阳寒热错杂，上热下寒。","point":"提纲六症呈现「上热下寒、虚实错杂」。这是全书最后、也是最复杂的一个提纲。"},"327":{"tags":["厥阴中风","脉浮","欲愈"],"plain":"厥阴中风，脉微浮为欲愈，不浮为未愈。浮为阳气来复。","mech":"阳气来复，厥阴有阴尽阳生之机。","point":"厥阴转愈看脉浮——与太阳「脉静为不传」同一套脉诊逻辑。"},"330":{"tags":["厥证禁下","总纲","虚家"],"plain":"各种手足逆冷的厥证都不可用下法，虚人更不可下。因厥多属阳气衰微、阴寒内盛，攻下必致亡阳。","mech":"厥本阳衰阴盛，攻下则阳随阴脱。","point":"厥证禁下是厥阴篇的总纲性条文，后面多条厥证都要先过这一关。"},"331":{"tags":["厥热胜复","先厥后热","自止"],"plain":"伤寒，先厥后发热而利者，必自止。见厥复利。","mech":"先厥（阳气不达）后热（阳气来复），阳复则邪退。","point":"厥热胜复以「日数」为尺度，是厥阴病判断预后的核心工具。"},"334":{"tags":["厥热胜复","喉痹","便脓血"],"plain":"伤寒，先厥后发热，下利必自止。而反汗出、咽中痛者，其喉为痹；发热无汗而利必自止；若不止，必便脓血，便脓血者其喉不痹。","mech":"阳复太过则化热，热上冲咽喉或下迫大肠。","point":"热邪偏上则喉痹、偏下则便脓血——以部位判断热势趋向。"},"335":{"tags":["厥深热深","禁汗","口伤烂赤"],"plain":"伤寒一二日至四五日厥者必发热，前热者后必厥。厥深者热亦深，厥微者热亦微。厥应下之，而反发汗者，必口伤烂赤。","mech":"厥与热为阴阳消长的镜像，厥热程度同步。","point":"「厥深热亦深」建立了厥与热的量化对应关系。"},"336":{"tags":["厥五日热五日","自愈","周期"],"plain":"伤寒病，厥五日，热亦五日。设六日当复厥，不厥者自愈。厥终不过五日，以热五日，故知自愈。","mech":"阴阳自和，厥热周期相等则愈。","point":"以「厥终不过五日」定出时间框架，超过则提示危候。"},"338":{"tags":["乌梅丸","蛔厥","脏厥"],"plain":"伤寒脉微而厥至七八日，肤冷、躁无暂安时，这是「脏厥」（真阳衰绝），预后不良；蛔厥则是蛔虫上扰。病者静时烦、须臾复止，得食而呕又烦，蛔闻食臭出、常自吐蛔，用乌梅丸。乌梅丸又主久利。","mech":"上热下寒、蛔虫内扰，寒热错杂于厥阴。","point":"乌梅丸「寒热并用、酸苦辛甘俱备」，是厥阴病主方，治蛔厥与久利。"},"339":{"tags":["指头寒","热除","便血"],"plain":"伤寒热少微厥、指头寒、嘿嘿不欲食、烦躁。数日后小便利、色白，说明热邪已去、想要进食，是病将愈；若厥而呕、胸胁烦满，其后必便血。","mech":"热少厥微，邪有出路；或厥血并见。","point":"「指头寒」是厥阴轻证的指征；小便利色白是热退的判断。"},"340":{"tags":["冷结","膀胱关元","小腹满"],"plain":"病人手足厥冷，自称不结胸，小腹满、按之痛——这是冷结在膀胱关元，属阴寒凝结不可攻。","mech":"阴寒凝结下焦，气机闭阻。","point":"与结胸鉴别：结胸在心下、石硬拒按；冷结在小腹、按之痛而属寒。"},"341":{"tags":["厥少热多","当愈","便脓血"],"plain":"伤寒发热四日，厥反三日，复热四日，厥少热多者，其病当愈。四日至七日热不除者，必便脓血。","mech":"阳长阴消，邪有出路则愈。","point":"厥少热多→愈；厥多热少→危。比例是判断预后的核心。"},"343":{"tags":["灸厥阴","厥不还","死证"],"plain":"伤寒六七日，脉微、手足厥冷、烦躁，灸厥阴，厥不还者，死。","mech":"阳衰厥逆，灸法不能挽回。","point":"厥阴篇用灸法，与少阴第325条同属针灸并用。"},"345":{"tags":["发热下利","厥不止","死证"],"plain":"伤寒发热、下利至甚、厥不止者，死。","mech":"阳随阴脱，厥逆不复。","point":"发热而不减、下利至甚、厥不止——三危并见。"},"347":{"tags":["亡血","不可下","腹濡"],"plain":"伤寒五六日不结胸、腹濡、脉虚而厥——这是亡血（津血亡失）而非里实，绝不可下，下之必死。","mech":"津血亡失，脏失濡养而厥；攻下必致阴阳离决。","point":"与第330条呼应：厥证必须辨虚实，腹濡脉虚者属亡血。"},"350":{"tags":["热厥","脉滑","白虎汤"],"plain":"伤寒脉滑而厥者，是里有热，白虎汤主之。脉滑主热，热深厥亦深。","mech":"里热炽盛，阳气被郁而厥。","point":"厥有寒厥（阳衰）与热厥（里热）之分，脉滑与脉微是分水岭。"},"351":{"tags":["当归四逆汤","血虚寒厥","脉细欲绝"],"plain":"手足厥寒、脉细欲绝者，当归四逆汤主之（当归、桂枝、芍药、细辛、甘草、通草、大枣），养血通脉、温经散寒。","mech":"血虚受寒，血脉凝滞，阳气不能达于四末。","point":"当归四逆汤证属「血虚有寒」；四逆汤证属「阳衰寒盛」。关键在脉细欲绝而不伴下利清谷。"},"352":{"tags":["当归四逆加吴茱萸生姜汤","内有久寒"],"plain":"若其人内有久寒者，宜当归四逆加吴茱萸生姜汤。素体有久寒者，血虚寒凝更重，须加吴茱萸、生姜加强温散。","mech":"素体阳虚有寒，加重温经通脉之力。","point":"加味法：久寒则加吴茱萸、生姜——体现「有是证用是药」。"},"353":{"tags":["四逆汤","大汗","下利厥逆"],"plain":"大汗出、热不去、内拘急、四肢疼，又下利厥逆而恶寒者，四逆汤主之。大汗伤阳，邪仍不解。","mech":"大汗亡阳，阴寒内盛，筋脉失温。","point":"「大汗出而热不去」是辨真寒假热的重要信号。"},"354":{"tags":["四逆汤","大下利","厥冷"],"plain":"大汗、若大下利而厥冷者，四逆汤主之。","mech":"大汗大下之后阳气欲脱。","point":"与第353条合看：厥阴篇用四逆汤，属阴盛阳衰之证。"},"356":{"tags":["茯苓甘草汤","治厥先治水","心下悸"],"plain":"伤寒厥而心下悸，应先治水，当服茯苓甘草汤，然后治其厥；若不先治水，水渍入胃必作利。","mech":"水饮内停，阳气被遏而厥；水气上凌则心下悸。","point":"「治厥先治水」——水饮是厥的常见诱因，治因先于治标。"},"357":{"tags":["麻黄升麻汤","阴阳两虚","难治"],"plain":"伤寒六七日大下后，寸脉沉而迟、手足厥逆、下部脉不至、喉咽不利、唾脓血、泄利不止——阴阳两虚、上下不交，属难治之证，用麻黄升麻汤。","mech":"误下后阴阳俱虚，阳气不达于下、阴液不荣于上。","point":"麻黄升麻汤证是厥阴篇最复杂的方证（十六味药，宣阳与养阴并用）。"},"359":{"tags":["寒格","干姜黄芩黄连人参汤","食入口即吐"],"plain":"本自寒下（素有下利），医生又误吐下，形成「寒格」，更逆吐下则食入口即吐——上热下寒、格拒不下，用干姜黄芩黄连人参汤。","mech":"寒热格拒于中焦，胃气上逆不受纳。","point":"「寒格」是厥阴篇的经典病机，与第173条黄连汤证可对读。"},"365":{"tags":["下重","脉大","欲自止"],"plain":"下利脉沉弦者下重也；脉大者为未止；脉微弱数者为欲自止，虽发热不死。","mech":"沉弦主里、弦主寒；脉大邪盛；微弱数邪退。","point":"脉象判断下利预后：脉大未止，脉微弱数欲自止。"},"370":{"tags":["通脉四逆汤","下利清谷","里寒外热"],"plain":"下利清谷、里寒外热、汗出而厥者，通脉四逆汤主之。","mech":"阴盛格阳，虚阳外浮。","point":"与第317条同一证型：厥阴与少阴皆见「下利清谷、里寒外热」。"},"371":{"tags":["白头翁汤","热利下重","痢"],"plain":"热利下重者，白头翁汤主之（白头翁、黄柏、黄连、秦皮）。热毒壅滞大肠，迫血下行。","mech":"热毒痢疾，熏灼大肠，迫血妄行。","point":"厥阴热利下重的代表方，后世治痢要方。与第373条协热下利同法。"},"375":{"tags":["栀子豉汤","虚烦","心下濡"],"plain":"下利后更烦，按之心下濡者，为虚烦也，宜栀子豉汤。余热未清而中气已虚。","mech":"余热郁于胸膈，中气虚弱。","point":"「虚烦」与「实烦」（承气汤证）鉴别：按之濡为虚，按之硬为实。"},"376":{"tags":["痈脓","不可治呕","脓尽自愈"],"plain":"呕家有痈脓者，不可治呕，脓尽自愈。呕吐是脓液排出的通道。","mech":"邪有出路，呕为排脓。","point":"见症辨源——呕为排脓通道，不可一味止呕，这是「通法」的思维。"},"377":{"tags":["难治","呕而脉弱","四逆汤"],"plain":"呕而脉弱、小便复利、身有微热，见厥者难治，四逆汤主之。脉弱是正气大虚，又见厥（阳衰），属逆。","mech":"正气大虚而阳衰已成。","point":"判断预后看「脉弱＋厥」：正气衰而厥现，最为棘手。"},"378":{"tags":["吴茱萸汤","干呕","吐涎沫","头痛"],"plain":"干呕、吐涎沫、头痛者，吴茱萸汤主之。厥阴经脉上巅，寒饮随经上逆，故见巅顶头痛、干呕吐涎沫。","mech":"厥阴寒饮上逆，浊阴上冲巅顶。","point":"吴茱萸汤治厥阴病的典型证：干呕、吐涎沫、巅顶头痛。"},"379":{"tags":["小柴胡汤","呕而发热","厥少合病"],"plain":"呕而发热者，小柴胡汤主之。发热为少阳之枢机不宣，呕为胆胃不和。","mech":"厥阴兼少阳，胆胃不和，枢机不利。","point":"厥阴见少阳证即用小柴胡汤，不拘「厥阴篇」之名——是「辨证」而非「辨篇」。"},"266":{"tags":["转入少阳","脉沉紧","小柴胡汤"],"plain":"太阳病不解，邪传入少阳：胁下硬满、干呕不能食、往来寒热。尚未经过吐下，脉虽沉紧（邪已入里而非在表），仍当与小柴胡汤和解。","mech":"邪由表入半表半里，枢机不利，胆胃不和。","point":"这是六经传变最清楚的一条演示：脉沉紧提示已不在表，治法却仍是和解而非攻下。"},"267":{"tags":["坏病","误治","随证治之"],"plain":"若已经吐、下、发汗、温针，柴胡证消失而出现谵语，这是误治之后的坏病，只能「知犯何逆，以法治之」——按当下的证候重新判断。","mech":"误治伤正，枢机被破坏，证候全非原貌。","point":"与第16条「坏病」遥相呼应：误治之后原方失效，必须重新辨证，这是全书最重要的治疗原则。"},"268":{"tags":["三阳合病","目合则汗","关上脉"],"plain":"三阳合病，脉浮大而关上尤甚，患者但欲眠睡，闭眼则出汗。三阳俱受邪，气机不畅、津液外泄。","mech":"三阳合邪，枢机不利，营卫失和。","point":"「上关上」指关上脉浮大——脉的部位提示病在胸胁（少阳），脉象部位可定病位。"},"269":{"tags":["阳去入阴","躁烦","无大热"],"plain":"伤寒六七日，身无大热而躁烦——这是阳邪已去、邪气入阴的征象。躁烦是邪入里、阳气被郁、心神不宁的表现。","mech":"邪热内陷，阳气被郁而心神不宁。","point":"「无大热而躁烦」是邪已入阴的关键信号，可与少阴寒化的「但欲寐」对照。"},"270":{"tags":["三阴不受邪","能食","正气"],"plain":"伤寒三日，照常规三阳当尽、三阴当受；但病人反能食而不呕，说明正气充足、三阴不受邪，疾病将愈。","mech":"正气未衰，邪不能深入三阴。","point":"传经与否取决于正气强弱，不只看天数——这是「邪正消长」的又一注脚。"},"271":{"tags":["少阳脉小","欲已"],"plain":"伤寒三日，少阳脉见小（弦而小，小为邪退），说明病将愈。","mech":"邪气渐退，脉象随之收敛。","point":"少阳脉弦而小，主邪退欲愈，与第4条「脉静者为不传」同一套脉诊逻辑。"},"382":{"tags":["附篇","霍乱","吐利"],"plain":"霍乱的主症是呕吐与下利同时出现、来势急速。因发病时胃肠骤乱，故名霍乱。","mech":"胃肠骤乱，升降失常。","point":"霍乱不属六经传变，是独立病种；但其辨治仍借用六经方。"},"383":{"tags":["附篇","霍乱","与伤寒鉴别"],"plain":"发热、头痛、身疼、恶寒兼吐利，也是霍乱（与伤寒表证相似但兼吐利）；霍乱往往先自吐下，吐下止后又会发热。","mech":"胃肠骤乱为主，表证为兼。","point":"霍乱与伤寒表证的鉴别点就在「吐利」三字。"},"385":{"tags":["附篇","亡血","四逆加人参汤"],"plain":"恶寒、脉微而复下利，下利停止——这不是病愈，而是津液随利而亡。用四逆加人参汤回阳益气生津。","mech":"吐利伤津耗阳，阳随阴脱。","point":"「利止」在此处是津液枯竭之象，与「自利必自止」的脾家实不同。"},"386":{"tags":["附篇","五苓散","理中丸","寒热分治"],"plain":"霍乱兼表证，头痛发热身痛；若热多想喝水（膀胱气化不利，水蓄下焦），用五苓散；若寒多不欲饮水（脾胃虚寒），用理中丸。","mech":"霍乱本为胃肠骤乱，兼表则外邪未解；辨寒热决定治法。","point":"「热多欲水／寒多不用水」一语道破——同病而寒热分治。"},"387":{"tags":["附篇","桂枝汤","小和之"],"plain":"吐利停止但身痛不休，说明表邪未解，宜用桂枝汤轻轻调和其外。「小和之」即不可峻汗。","mech":"里证已解而表证未罢，营卫不和。","point":"「小和之」三字是治法的分寸感——邪未尽而正气已伤，只宜轻剂。"},"388":{"tags":["附篇","四逆汤","亡阳"],"plain":"吐利、汗出、发热恶寒、四肢拘急而手足厥冷——阳随汗泄而衰，急用四逆汤回阳救逆。","mech":"吐利伤阳，汗出亡阳，筋脉失于温养。","point":"附篇同样在用六经方：此时少阴寒化的证候已经成立。"},"390":{"tags":["附篇","通脉四逆加猪胆汁汤","格阳"],"plain":"吐下停止后汗出而厥、四肢拘急不解、脉微欲绝——阴盛格阳、汤药被拒，用通脉四逆加猪胆汁汤。","mech":"阴寒内盛，阳气欲脱，兼格拒不纳。","point":"与少阴第315条同理：阴盛格阳必须反佐。"},"391":{"tags":["附篇","病后调理","新虚"],"plain":"吐利、发汗之后脉平和，只有点小烦，是病后新虚、脾胃还不胜谷气所致。","mech":"病后脾胃虚弱，受纳无力。","point":"病后调理第一课：脉平和而小烦，是虚不是邪。"},"393":{"tags":["附篇","劳复","枳实栀子豉汤"],"plain":"大病痊愈后又发热（劳复），是余热未清兼气机郁滞，用枳实栀子豉汤清宣郁热。","mech":"热病后余热未清，气机不畅。","point":"「劳复」即病后复发，与「食复」（因食而发）同类。"},"394":{"tags":["附篇","差后发热","以脉分表里"],"plain":"伤寒愈后再次发热用小柴胡汤；若脉浮说明表有邪，以汗解之；脉沉实说明里有邪，以下解之。","mech":"病后余邪未尽，须据脉辨表里。","point":"病后再发热，脉浮者汗之、脉沉实者下之——以脉为治疗分界。"},"395":{"tags":["附篇","水气","牡蛎泽泻散"],"plain":"大病后从腰以下有水气（下半身水肿），用牡蛎泽泻散利水化饮、软坚散结。","mech":"病后脾肾受损，水饮停聚下焦。","point":"病后水肿属「水气」，与少阴真武汤同源而更峻。"},"396":{"tags":["附篇","喜唾","理中丸"],"plain":"大病后口中喜唾涎沫、久久不愈，是胸上有寒（胃中有寒饮），当以丸药温之，宜理中丸。","mech":"病后中焦虚寒，饮邪上泛。","point":"病后喜唾＝中焦有寒，理中丸主之。"},"397":{"tags":["附篇","虚羸少气","竹叶石膏汤"],"plain":"伤寒解后身体虚弱羸瘦、少气无力、气逆欲吐，是余热未清而气津两伤，用竹叶石膏汤清热生津、益气和胃。","mech":"热病后气津两伤，胃气上逆。","point":"病后调理清补并用：白虎汤去知母，加竹叶、人参、麦冬、半夏。"}}};
+
+const JING_BY_ID = Object.fromEntries(D.jing.map(j=>[j.id,j]));
+const CLAUSE_BY_N = Object.fromEntries(D.clauses.map(c=>[c.n,c]));
+const FX_BY_NAME = Object.fromEntries(D.fx.map(f=>[f.name,f]));
+
+/* ── 状态 ─────────────────────────── */
+const S = {
+  view:'map', jing:'taiyang', order:'classic',
+  syms:new Set(), txt:'', jingTab:'over',
+  clQuery:'', clFilter:'all', fxQuery:'', fxGroup:'all',
+  read:new Set(JSON.parse(localStorage.getItem('shl_read')||'[]')),
+};
+const save = () => localStorage.setItem('shl_read', JSON.stringify([...S.read]));
+const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const el = id => document.getElementById(id);
+
+/* ── 导航 ─────────────────────────── */
+function go(v){
+  S.view=v;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on', s.id==='v-'+v));
+  render();
+  window.scrollTo({top:0,behavior:'instant'});
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+document.getElementById('brand').onclick=()=>go('map');
+
+/* ── 主题 ─────────────────────────── */
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  localStorage.setItem('shl_theme',t);
+  el('themeBtn').textContent = t==='night' ? '☀ 日读' : '☾ 夜读';
+  render();
+}
+el('themeBtn').onclick=()=>setTheme(document.documentElement.getAttribute('data-theme')==='night'?'day':'night');
+
+/* ── 病程图谱 ─────────────────────── */
+const ORDER = {
+  classic:['taiyang','yangming','shaoyang','taiyin','shaoyin','jueyin'],
+  depth:['taiyang','shaoyang','yangming','taiyin','shaoyin','jueyin'],
+};
+// 正邪消长按病程次序取值：正气单调衰减，邪气自表入里先盛（阳明）后衰（三阴）
+const CURVES = {
+  classic:{zheng:[.86,.66,.58,.45,.30,.20], xie:[.25,.95,.62,.50,.36,.32]},
+  depth:  {zheng:[.86,.74,.62,.46,.30,.20], xie:[.25,.50,.95,.50,.36,.32]},
+};
+const LAYER_LABEL = {taiyang:'表',yangming:'里',shaoyang:'半表半里',taiyin:'里',shaoyin:'里',jueyin:'里'};
+function curvePath(vals, xs, base, top){
+  const pts = xs.map((x,i)=>[x, base - vals[i]*(base-top)]);
+  let d = 'M'+pts[0][0]+','+pts[0][1];
+  for(let i=1;i<pts.length;i++){
+    const [x0,y0]=pts[i-1], [x1,y1]=pts[i];
+    const mx=(x0+x1)/2;
+    d += ' C'+mx+','+y0+' '+mx+','+y1+' '+x1+','+y1;
+  }
+  return d;
+}
+
+function renderMap(){
+  const order = ORDER[S.order];
+  const W=1200, H=790;
+  const xs = order.map((_,i)=> 126 + i*((W-252)/(order.length-1)));
+  const boxW=160, boxH=158, nodeY=286;
+  const idx = Object.fromEntries(order.map((id,i)=>[id,i]));
+  const TOP=26;                 // 标题带
+  const LONG=96;                // 长弧峰值带
+  const ARC=166;                // 相邻弧峰值
+  const SURF=402;               // 体表线（病位柱起点）
+  const CB=700, CT=520;         // 曲线图基线与顶端
+
+  const pill=(x,y,t,col,dash)=>{
+    const wpx=t.length*13+18, h=22;
+    let o='<g><rect x="'+(x-wpx/2)+'" y="'+(y-h/2)+'" width="'+wpx+'" height="'+h+'" rx="11" fill="var(--paper2)" stroke="'+(col||'var(--line2)')+'" stroke-width="1"/>'
+      + '<text x="'+x+'" y="'+(y+4.5)+'" text-anchor="middle" font-size="12" fill="'+(col||'var(--ink3)')+'" letter-spacing="1">'+esc(t)+'</text></g>';
+    return o;
+  };
+
+  let s = '<svg class="map-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet">';
+  s += '<defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--ink3)"/></marker>'
+     + '<marker id="ar2" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--cinnabar)"/></marker>'
+     + '<marker id="ar3" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--gold)"/></marker>'
+     + '<linearGradient id="depth" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--line)"/><stop offset="100%" stop-color="var(--line2)"/></linearGradient></defs>';
+
+  // ── 长弧：越经传 / 直中 ──
+  const longArcs=[];
+  if(idx.taiyang!=null&&idx.shaoyang!=null&&Math.abs(idx.taiyang-idx.shaoyang)>1)
+    longArcs.push({a:idx.taiyang,b:idx.shaoyang,e:D.edges[1],peak:86,col:'var(--cinnabar)',mk:'ar2',lab:'越经传'});
+  if(idx.taiyang!=null&&idx.shaoyin!=null)
+    longArcs.push({a:idx.taiyang,b:idx.shaoyin,e:D.edges[2],peak:100,col:'var(--gold)',mk:'ar3',lab:'直中'});
+  longArcs.forEach(a=>{
+    const x0=xs[a.a], x1=xs[a.b], y0=nodeY-boxH/2, dir=x1>x0?1:-1;
+    s += '<path d="M'+x0+','+y0+' C'+(x0+dir*70)+','+(a.peak-60)+' '+(x1-dir*70)+','+(a.peak-60)+' '+x1+','+y0+'" fill="none" stroke="'+a.col+'" stroke-width="1.7" stroke-dasharray="'+(a.lab==='直中'?'2 6':'7 5')+'" opacity=".9" marker-end="url(#'+a.mk+')"/>';
+    const lx=x0+(x1-x0)*(a.lab==='越经传'?0.40:0.66);
+    s += pill(lx,24,a.lab,a.col);
+  });
+
+  // ── 相邻传变弧 ──
+  for(let i=0;i<order.length-1;i++){
+    const a=order[i], b=order[i+1];
+    const e = D.edges.find(x=>x.from===a&&x.to===b) || D.edges.find(x=>x.from===b&&x.to===a);
+    const x0=xs[i], x1=xs[i+1], y=nodeY-boxH/2, dir=x1>x0?1:-1;
+    s += '<path d="M'+x0+','+y+' C'+(x0+dir*46)+','+124+' '+(x1-dir*46)+','+124+' '+x1+','+y+'" fill="none" stroke="var(--line2)" stroke-width="1.6" marker-end="url(#ar)"/>';
+    s += pill((x0+x1)/2, 143, e?e.type:'传');
+  }
+
+  // ── 体表线与病位柱 ──
+  s += '<line x1="52" y1="'+SURF+'" x2="'+(W-52)+'" y2="'+SURF+'" stroke="var(--line2)" stroke-width="1.4" stroke-dasharray="3 4"/>';
+  s += '<text x="46" y="'+(SURF-8)+'" text-anchor="end" font-size="11" fill="var(--ink4)" letter-spacing="1">体表</text>';
+  s += '<text x="46" y="'+(SURF+96)+'" text-anchor="end" font-size="11" fill="var(--ink4)" letter-spacing="1">病位</text>';
+
+  // ── 节点 ──
+  order.forEach((id,i)=>{
+    const j=JING_BY_ID[id], x=xs[i], x0=x-boxW/2, y0=nodeY-boxH/2;
+    s += '<g class="node" onclick="pickJing(\''+id+'\')">';
+    s += '<rect class="box" x="'+x0+'" y="'+y0+'" width="'+boxW+'" height="'+boxH+'" rx="13" fill="var(--paper2)" stroke="'+j.color+'" stroke-width="1.6"/>';
+    s += '<rect x="'+x0+'" y="'+y0+'" width="'+boxW+'" height="4.5" rx="2" fill="'+j.color+'"/>';
+    s += '<text x="'+x+'" y="'+(y0+48)+'" text-anchor="middle" font-size="27" fill="'+j.color+'" letter-spacing="4">'+esc(j.name)+'</text>';
+    s += '<text x="'+x+'" y="'+(y0+66)+'" text-anchor="middle" font-size="10" fill="var(--ink4)" letter-spacing="2">'+esc(j.py)+'</text>';
+    s += '<text x="'+x+'" y="'+(y0+90)+'" text-anchor="middle" font-size="11.5" fill="var(--ink3)" letter-spacing="3">'+esc(LAYER_LABEL[id])+'</text>';
+    s += '<text x="'+x+'" y="'+(y0+111)+'" text-anchor="middle" font-size="11.5" fill="var(--ink2)">'+esc((j.brief||[]).join('·'))+'</text>';
+    const f=(j.types&&j.types[0]&&j.types[0].f)||'';
+    s += '<rect x="'+(x-54)+'" y="'+(y0+124)+'" width="108" height="23" rx="11.5" fill="'+j.color+'" opacity=".14"/>';
+    s += '<text x="'+x+'" y="'+(y0+140)+'" text-anchor="middle" font-size="12" fill="'+j.color+'">'+esc(f)+'</text>';
+    s += '</g>';
+    // 病位柱：自体表线向下
+    const dh = 22 + j.depth*23;
+    s += '<rect x="'+(x-16)+'" y="'+SURF+'" width="32" height="'+dh+'" rx="4" fill="'+j.color+'" opacity=".26"/>';
+    s += '<rect x="'+(x-16)+'" y="'+SURF+'" width="32" height="'+dh+'" rx="4" fill="none" stroke="'+j.color+'" stroke-width=".9" opacity=".5"/>';
+  });
+
+  // ── 正邪消长曲线 ──
+  const CV = CURVES[S.order];
+  s += '<g>';
+  s += '<path d="'+curvePath(CV.zheng, xs, CB, CT)+'" fill="none" stroke="var(--jade)" stroke-width="2.8" stroke-linecap="round"/>';
+  s += '<path d="'+curvePath(CV.xie, xs, CB, CT)+'" fill="none" stroke="var(--cinnabar)" stroke-width="2.8" stroke-linecap="round"/>';
+  order.forEach((id,i)=>{
+    s += '<circle cx="'+xs[i]+'" cy="'+(CB-CV.zheng[i]*(CB-CT))+'" r="4.5" fill="var(--paper2)" stroke="var(--jade)" stroke-width="2.4"/>';
+    s += '<circle cx="'+xs[i]+'" cy="'+(CB-CV.xie[i]*(CB-CT))+'" r="4.5" fill="var(--paper2)" stroke="var(--cinnabar)" stroke-width="2.4"/>';
+  });
+  s += '<line x1="52" y1="'+CB+'" x2="'+(W-52)+'" y2="'+CB+'" stroke="var(--line)" stroke-width="1"/>';
+  s += '<text x="46" y="'+(CT+22)+'" text-anchor="end" font-size="13" fill="var(--jade)" letter-spacing="2">正气</text>';
+  s += '<text x="46" y="'+(CB-4)+'" text-anchor="end" font-size="13" fill="var(--cinnabar)" letter-spacing="2">邪气</text>';
+  s += '<text x="'+(W-52)+'" y="'+(CB+22)+'" text-anchor="end" font-size="11" fill="var(--ink4)" letter-spacing="1">邪正交争：太阳抗邪 → 阳明邪盛 → 三阴正衰</text>';
+  s += '</g>';
+
+    s += '<text x="'+(W-18)+'" y="'+(TOP+6)+'" text-anchor="end" font-size="11.5" fill="var(--ink4)" letter-spacing="1">横轴＝经病次序，纵轴＝邪正盛衰</text>';
+  s += '</svg>';
+
+  const legend = '<div class="map-legend">'
+    + '<span class="lg"><i style="background:var(--cinnabar)"></i>邪气（随病深入先盛后衰）</span>'
+    + '<span class="lg"><i style="background:var(--jade)"></i>正气（随病深入渐衰）</span>'
+    + '<span class="lg"><i class="dot" style="background:var(--ink4)"></i>病位由表入里（柱长）</span>'
+    + '<span class="lg"><i style="background:var(--cinnabar);opacity:.5"></i>越经传 / 直中（虚线长弧）</span>'
+    + '</div>';
+
+  const head = '<div class="map-head">'
+    + '<div><h2>六经病程图谱</h2><p>《伤寒论》以六经为纲，记录的是邪气由表入里、正气由盛转衰的连续过程。此图把经的次序、病位深浅与邪正消长画在同一张图上，点击任一经进入详解。</p></div>'
+    + '<div class="map-tools"><div class="seg"><button data-o="classic" class="'+(S.order==='classic'?'on':'')+'">循经传（篇次）</button><button data-o="depth" class="'+(S.order==='depth'?'on':'')+'">病位深浅</button></div></div>'
+    + '</div>';
+
+  const flow = '<div class="rule"></div><div class="sec-h"><h3>传变与合病</h3><span class="hint">箭头为可由条文验证的传变路径</span></div>'
+    + '<div class="flow">'
+    + D.edges.map(e=>'<div class="flow-c" onclick="pickJing(\''+e.to+'\')" style="cursor:pointer">'
+        + '<div class="t"><i style="background:'+JING_BY_ID[e.from].color+'"></i>'+esc(JING_BY_ID[e.from].name)
+        + '<span style="color:var(--ink4)">→</span><i style="background:'+JING_BY_ID[e.to].color+'"></i>'+esc(JING_BY_ID[e.to].name)
+        + '<span style="font-size:11px;color:var(--ink4);margin-left:auto">'+esc(e.type)+'</span></div>'
+        + '<p>'+esc(e.cond)+'</p><div class="r">'+esc(e.note)+'　（条 '+e.ref.slice(0,3).join('、')+'）</div></div>').join('')
+    + '</div>'
+    + '<div class="rule"></div><div class="sec-h"><h3>四种特殊病势</h3></div><div class="flow">'
+    + D.special.map(p=>'<div class="flow-c"><div class="t">'+esc(p.name)+'</div><p>'+esc(p.desc)+'</p><div class="r">（条 '+p.ref.join('、')+'）</div></div>').join('')
+    + '</div>'
+    + '<div class="rule"></div><div class="sec-h"><h3>六经之外 · 附篇两卷</h3><span class="hint">病后与胃肠骤乱，用方仍承六经</span></div>'
+    + '<div class="flow">'
+    + (D.appendix||[]).map(a=>'<div class="flow-c"><div class="t">'+esc(a.name)+'<span style="font-size:11px;color:var(--ink4);margin-left:auto">'+esc(a.range)+'</span></div>'
+        + '<p>'+esc(a.desc)+'</p><div class="r">'+esc(a.note)+'</div>'
+        + '<div class="cl-actions" style="margin-top:9px">'+a.clauses.filter(n=>D.notes[n]).slice(0,4).map(n=>'<button class="mini" data-open-cl="'+n+'">第 '+n+' 条</button>').join('')+'</div>'
+        + '</div>').join('')
+    + '</div>';
+
+  el('v-map').innerHTML = head + '<div class="scroll-tip">← 左右滑动查看完整图谱 →</div><div class="card map-scroll" style="padding:14px 10px 6px;overflow-x:auto">'+s+'</div>' + legend + flow;
+  el('v-map').querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.order=b.dataset.o;renderMap();});
+  el('v-map').querySelectorAll('[data-open-cl]').forEach(b=>b.onclick=()=>openClause(+b.dataset.openCl));
+}
+function pickJing(id){ S.jing=id; S.jingTab='over'; go('jing'); }
+
+/* ── 六经详情 ─────────────────────── */
+function jingHero(j){
+  const t=D.traits[j.id];
+  return '<div class="jing-hero" style="--jc:'+j.color+'">'
+    + '<div class="inner">'
+    + '<div class="eyebrow">六经之' + esc(j.layer) + '　·　第 ' + (D.jing.findIndex(x=>x.id===j.id)+1) + ' 阶段</div>'
+    + '<h2>'+esc(j.name)+'</h2><div class="en">'+esc(j.full)+'　'+esc(j.py)+'</div>'
+    + '<div class="summ">'+esc(j.summary)+'</div>'
+    + '<div class="tags">'
+      + '<span class="tag fill">病位：'+esc(t.pos)+'</span>'
+      + '<span class="tag fill">病性：'+esc(t.nature)+'</span>'
+      + '<span class="tag">'+esc(j.wei)+'</span>'
+      + '<span class="tag">提纲：第 '+j.outline+' 条</span>'
+    + '</div></div></div>';
+}
+function clauseCard(c, open){
+  const n=D.notes[c.n];
+  const fx = (c.formulas||[]).map(f=>f.name).filter(Boolean);
+  const has = n || fx.length;
+  return '<div class="cl'+(S.read.has(c.n)?' done':'')+(open?' open':'')+'" data-cl="'+c.n+'" style="--jc:'+JING_BY_ID[c.jing].color+'">'
+    + '<div class="cl-h"><span class="cl-n">第 '+c.n+' 条</span>'
+    + '<span class="cl-txt">'+esc(c.orig)+'</span>'
+    + (has?'<span class="cl-arrow">▶</span>':'')
+    + '</div>'
+    + '<div class="cl-b">'
+      + (n?'<div class="plain">'+esc(n.plain)+'</div>'
+        + '<div class="sub"><b>病机</b>'+esc(n.mech)+'</div>'
+        + '<div class="sub"><b>读条要点</b>'+esc(n.point)+'</div>'
+        + '<div class="cl-tags">'+n.tags.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')
+      + (c.formulas&&c.formulas.length?'<div class="sub" style="margin-top:10px"><b>附方</b>'+c.formulas.map(f=>esc(f.name||'（方）')).filter(Boolean).join('、')+'</div>':'')
+      + '<div class="cl-actions">'
+        + (fx.length?'<button class="mini" data-fx="'+esc(fx[0])+'">查看方剂</button>':'')
+        + '<button class="mini '+(S.read.has(c.n)?'solid':'')+'" data-read="'+c.n+'">'+(S.read.has(c.n)?'✓ 已精读':'标记精读')+'</button>'
+        + (n?'<button class="mini" data-note="'+c.n+'">复制白话</button>':'')
+      + '</div>'
+    + '</div></div>';
+}
+function renderJing(){
+  const j=JING_BY_ID[S.jing];
+  const all = D.clauses.filter(c=>c.jing===j.id);
+  const key = all.filter(c=>D.notes[c.n]);
+  const cross = (j.cross||[]).map(n=>CLAUSE_BY_N[n]).filter(c=>c&&D.notes[c.n]);
+  const tabs=[['over','概览'],['key','精读条文'],['fx','代表方'],['all','全部条文']];
+
+  const rail = '<div class="rail">'
+    + '<div class="rail-title">六 经 病 程</div>'
+    + ORDER.classic.map(id=>{
+        const jj=JING_BY_ID[id];
+        const on=id===j.id;
+        return '<button class="rail-item'+(on?' on':'')+'" onclick="pickJing(\''+id+'\')" style="'+(on?'--jc:'+jj.color:'')+'">'
+          + '<span class="idx" style="background:'+jj.color+'">'+jj.name[0]+'</span>'
+          + '<span style="flex:1;min-width:0"><span class="nm" style="'+(on?'color:'+jj.color:'')+'">'+jj.name+'</span><span class="lay">'+esc(LAYER_LABEL[id])+'</span></span>'
+          + '<span class="arrow">›</span></button>';
+      }).join('')
+    + '</div>';
+
+  let body='';
+  if(S.jingTab==='over'){
+    const outline = D.clauses.find(c=>c.n===j.outline);
+    const onote = D.notes[j.outline];
+    const outEdges = D.edges.filter(e=>e.from===j.id);
+    const inEdges  = D.edges.filter(e=>e.to===j.id);
+    body = '<div class="two">'
+      + '<div class="card panel"><h4>提纲脉证</h4>'
+        + '<div class="kv"><b>提纲条文</b><span>第 '+j.outline+' 条</span></div>'
+        + '<p style="font-family:var(--serif);font-size:15.5px;line-height:1.9;margin-top:9px">'+esc(outline?outline.orig:'')+'</p>'
+        + (onote?'<div class="plain" style="margin-top:6px">'+esc(onote.plain)+'</div>':'')
+      + '</div>'
+      + '<div class="card panel"><h4>病机与体征</h4><p>'+esc(j.mechanism)+'</p>'
+        + '<div class="kv"><b>病　位</b><span>'+esc(D.traits[j.id].pos)+'</span></div>'
+        + '<div class="kv"><b>病　性</b><span>'+esc(D.traits[j.id].nature)+'</span></div>'
+        + '<div class="kv"><b>正　邪</b><span>'+esc(j.wei)+'</span></div>'
+        + '<div class="kv"><b>主　证</b><span>'+esc((j.main||[]).join('　·　'))+'</span></div>'
+      + '</div></div>'
+      + '<div class="rule"></div>'
+      + '<div class="sec-h"><h3>本经分型</h3><span class="hint">点条号跳转原文</span></div>'
+      + '<div class="card panel">'
+        + (j.types||[]).map(t=>'<div class="kv" style="align-items:flex-start"><b style="width:auto;min-width:118px;color:var(--ink)">'+esc(t.name)+'</b>'
+            + '<span style="flex:1">'+esc(t.sign)+'<br><span style="color:var(--ink4)">'+esc(t.fn)+'</span>　'
+            + '<b style="display:inline;font-size:12px;color:'+j.color+'">'+esc(t.f)+'</b>　'
+            + '<span style="font-size:11.5px;color:var(--ink4)">（条 '+t.ref.map(n=>'<a href="javascript:void(0)" onclick="openClause('+n+')" style="color:var(--ink3);border-bottom:1px dotted var(--line2)">'+n+'</a>').join('、')+'）</span></span></div>').join('')
+      + '</div>'
+      + '<div class="rule"></div><div class="two">'
+      + '<div class="card panel"><h4>治法总纲</h4><ul>'+(j.methods||[]).map(m=>'<li>'+esc(m)+'</li>').join('')+'</ul></div>'
+      + '<div class="card panel"><h4>常见误治</h4><ul>'+(j.mis||[]).map(m=>'<li>'+esc(m)+'</li>').join('')+'</ul></div>'
+      + '</div><div class="rule"></div>'
+      + '<div class="two">'
+      + '<div class="card panel"><h4>传入本经</h4>'
+        + (inEdges.length? inEdges.map(e=>'<div class="kv"><b style="width:auto;color:'+JING_BY_ID[e.from].color+'">'+esc(JING_BY_ID[e.from].name)+'</b><span>'+esc(e.cond)+'（条 '+e.ref.slice(0,2).map(n=>'<a href="javascript:void(0)" onclick="openClause('+n+')" style="color:var(--ink3);border-bottom:1px dotted var(--line2)">'+n+'</a>').join('、')+'）</span></div>').join('') : '<p style="color:var(--ink4)">'+esc(j.inNote||'无')+'</p>')
+      + '</div>'
+      + '<div class="card panel"><h4>本经传出</h4>'
+        + (outEdges.length? outEdges.map(e=>'<div class="kv"><b style="width:auto;color:'+JING_BY_ID[e.to].color+'">'+esc(JING_BY_ID[e.to].name)+'</b><span>'+esc(e.cond)+'（条 '+e.ref.slice(0,2).map(n=>'<a href="javascript:void(0)" onclick="openClause('+n+')" style="color:var(--ink3);border-bottom:1px dotted var(--line2)">'+n+'</a>').join('、')+'）</span></div>').join('') : '<p style="color:var(--ink4)">'+esc(j.outNote||'无')+'</p>')
+      + '</div></div>'
+      + '<div class="note" style="--jc:'+j.color+';margin-top:18px"><b>要点</b><span>'+esc(j.note)+'</span></div>';
+  }
+  else if(S.jingTab==='key'){
+    body = '<div class="sec-h"><h3>'+esc(j.name)+' · 精读条文</h3><span class="hint">本篇 '+key.length+' 条'+(cross.length?' ＋ 跨篇关联 '+cross.length+' 条':'')+'，展开可见白话注解、病机与读条要点</span></div>'
+      + key.map(c=>clauseCard(c,false)).join('')
+      + (cross.length?'<div class="sec-h" style="margin-top:22px"><h3>跨篇关联条文</h3><span class="hint">本经证候散见于《伤寒论》他篇，列此便于按经检索</span></div>'
+          + cross.map(c=>clauseCard(c,false)).join(''):'');
+  }
+  else if(S.jingTab==='all'){
+    body = '<div class="sec-h"><h3>'+esc(j.name)+' · 全部条文</h3><span class="hint">本经 '+all.length+' 条（含霍乱、差后劳复另计）</span></div>'
+      + all.map(c=>clauseCard(c,false)).join('');
+  }
+  else {
+    const names = [...new Set((j.types||[]).map(t=>t.f))].filter(Boolean);
+    const fx = D.fx.filter(f=>names.includes(f.name));
+    const extra = D.clauses.filter(c=>c.jing===j.id).flatMap(c=>(c.formulas||[]).map(f=>f.name)).filter(Boolean);
+    const fx2 = D.fx.filter(f=>extra.includes(f.name));
+    body = '<div class="sec-h"><h3>'+esc(j.name)+' · 代表方</h3><span class="hint">组成与功用依《伤寒论》原方</span></div>'
+      + (fx.length?fx:fx2).map(f=>fxCard(f,j.color)).join('')
+      + ((fx.length?fx2:[]).filter(f=>!fx.includes(f)).length?'<div class="rule"></div><div class="sec-h"><h3>本经其他常用方</h3></div>'
+        + (fx.length?fx2:[]).filter(f=>!fx.includes(f)).map(f=>fxCard(f,j.color)).join(''):'');
+  }
+
+  el('v-jing').innerHTML = '<div class="jing-wrap">'
+    + '<div>'+rail+'</div>'
+    + '<div>'+jingHero(j)
+      + '<div class="chip-row" id="jingTabs">'+tabs.map(t=>'<button class="chip'+(S.jingTab===t[0]?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>'
+      + body+'</div>'
+    + '<div class="side-infer">'+inferPanel(true)+'</div>'
+    + '</div>';
+  bindClauseCards(el('v-jing'));
+  bindInfer(el('v-jing'));
+  el('v-jing').querySelectorAll('#jingTabs .chip').forEach(b=>b.onclick=()=>{S.jingTab=b.dataset.t;renderJing();});
+}
+function fxCard(f,color){
+  return '<div class="fx" style="--jc:'+(color||'var(--cinnabar)')+'">'
+    + '<div class="fx-h"><b><a href="javascript:void(0)" onclick="openFx(\''+f.name+'\')" style="color:inherit">'+esc(f.name)+'</a></b><span>'+esc(f.lei)+'</span></div>'
+    + '<div class="comp">'+f.comp.map((c,i)=>'<em>'+esc(c[0])+'</em>'+(c[1]?'<i> '+esc(c[1])+'</i>':'')+(i<f.comp.length-1?'　':'')).join('')+'</div>'
+    + '<dl><dt>功　用</dt><dd>'+esc(f.gong)+'</dd><dt>主　治</dt><dd>'+esc(f.zhu)+'</dd><dt>要点</dt><dd>'+esc(f.yao)+'</dd></dl>'
+    + '</div>';
+}
+
+/* ── 症状推演引擎 ─────────────────── */
+function computeInference(){
+  const scores={}; D.jing.forEach(j=>scores[j.id]=0);
+  const hitSyms=[];
+  S.syms.forEach(id=>{
+    const sy=D.symptoms[id]; if(!sy) return;
+    hitSyms.push(id);
+    Object.entries(sy[2]||{}).forEach(([k,v])=>{ if(scores[k]!==undefined) scores[k]+=v; });
+  });
+  const rules = D.rules.filter(r=>r.all.every(s=>S.syms.has(s)));
+  rules.forEach(r=>{ scores[r.jing]+=r.bonus; });
+  const max = Math.max(...Object.values(scores),1);
+  const list = D.jing.map(j=>({j, score:scores[j.id], pct:Math.round(scores[j.id]/max*100), hits:[...S.syms].filter(id=>D.symptoms[id]&&D.symptoms[id][2]&&D.symptoms[id][2][j.id]), rules:rules.filter(r=>r.jing===j.id)}))
+                 .sort((a,b)=>b.score-a.score);
+  return {list, rules, hitSyms, max};
+}
+function inferPanel(compact){
+  const cats={};
+  Object.entries(D.symptoms).forEach(([k,v])=>{ (cats[v[1]]=cats[v[1]]||[]).push(k); });
+  const chips = Object.keys(cats).map(cat=>'<div class="sym-c"><h5>'+esc(cat)+'</h5><div class="symp-grid">'
+      + cats[cat].map(k=>'<button class="sym'+(S.syms.has(k)?' on':'')+'" data-s="'+esc(k)+'">'+esc(D.symptoms[k][0])+'</button>').join('')
+      + '</div></div>').join('');
+
+  const R=computeInference();
+  let res='';
+  if(S.syms.size===0){
+    res = '<div class="empty">勾选症状，或直接输入文字描述，<br>程序会按《伤寒论》的六经提纲与条文给出定位与病机分析。</div>';
+  } else {
+    res = R.list.filter(x=>x.score>0).map((x,i)=>{
+      const t=D.traits[x.j.id];
+      const rule=x.rules.sort((a,b)=>b.bonus-a.bonus)[0];
+      return '<div class="res-item'+(i===0?' top':'')+'" style="--jc:'+x.j.color+'">'
+        + '<h5>'+esc(x.j.name)+(i===0?'<small>首選</small>':'')+'<small style="margin-left:auto">'+x.pct+'%</small></h5>'
+        + '<div class="res-bar"><i style="width:'+x.pct+'%"></i></div>'
+        + '<p>'+esc(t.pos)+'　'+esc(t.nature)+'　'+esc(t.layer)+'</p>'
+        + (rule?'<p style="margin-top:8px"><b style="color:'+x.j.color+'">'+esc(rule.name)+'</b>　'+esc(rule.mech)+'</p>'
+            + (rule.f?'<p style="margin-top:6px">推荐方：<b style="color:'+x.j.color+'">'+esc(rule.f)+'</b>　<span style="color:var(--ink4)">（据条文 '+rule.ref.slice(0,3).join('、')+'）</span></p>':'')
+            + '<div class="tipline"><b>鉴别</b><span>'+esc(rule.tip)+'</span></div>'
+            + '<div class="cl-actions"><button class="mini" data-open-cl="'+rule.ref[0]+'">看第 '+rule.ref[0]+' 条</button>'
+            + (rule.f?'<button class="mini" data-fx="'+esc(rule.f)+'">看方剂</button>':'')+'</div>':'')
+        + '</div>';
+    }).join('');
+    const t0=R.list[0].j.id, t1=(R.list[1]&&R.list[1].score>0)?R.list[1].j.id:null;
+    const dis = D.discrim.find(d=>(d.a===t0&&d.b===t1)||(d.b===t0&&d.a===t1));
+    if(dis && t1){
+      res += '<div class="res-mx"><b style="color:var(--cinnabar)">与'+esc(JING_BY_ID[dis.b].name)+'的鉴别</b><br>'+esc(dis.tip)+'</div>';
+    }
+  }
+
+  return '<div class="card infer-box">'
+    + '<div class="sec-h" style="margin-bottom:8px"><h3 style="font-size:17px">症状推演</h3><span class="hint">依六经提纲与条文</span></div>'
+    + '<input id="symTxt" placeholder="输入症状描述，如：恶寒发热无汗身痛口苦" value="'+esc(S.txt)+'" style="width:100%;padding:9px 13px;border-radius:10px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:13.5px;outline:none">'
+    + '<div class="cl-actions" style="margin-top:9px">'
+      + '<button class="mini" id="symParse">解析文字</button>'
+      + '<button class="mini" id="symClear">清空</button>'
+      + '<button class="mini" id="symDemo">随机示例</button>'
+    + '</div>'
+    + chips
+    + '<div class="res">'+res+'</div>'
+    + '<div class="warn"><b>提示</b><span>本推演仅依《伤寒论》条文与六经提纲作教学演示，不替代面诊、脉诊与完整辨证，不可据以自行用药。</span></div>'
+    + '</div>';
+}
+function bindInfer(root){
+  root.querySelectorAll('.sym').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.s;
+    S.syms.has(k)?S.syms.delete(k):S.syms.add(k);
+    render();
+  });
+  const txt=root.querySelector('#symTxt');
+  if(txt) txt.onkeydown=e=>{ if(e.key==='Enter'){ S.txt=txt.value; parseText(); } };
+  const p=root.querySelector('#symParse'); if(p) p.onclick=()=>{ S.txt=txt.value; parseText(); };
+  const c=root.querySelector('#symClear'); if(c) c.onclick=()=>{ S.syms.clear(); S.txt=''; render(); };
+  const d=root.querySelector('#symDemo'); if(d) d.onclick=()=>{
+    const r=D.rules[Math.floor(Math.random()*D.rules.length)];
+    S.syms=new Set(r.all); S.txt=''; render();
+  };
+}
+function parseText(){
+  const t=S.txt;
+  const found=[];
+  Object.entries(D.symptoms).forEach(([k,v])=>{
+    const keys=[v[0],...(v[3]||[])];
+    if(keys.some(a=>a && t.includes(a))) found.push(k);
+  });
+  S.syms=new Set(found);
+  render();
+}
+function renderInfer(){
+  const all=D.rules.map(r=>{
+    const ok=r.all.every(s=>S.syms.has(s));
+    return {...r, ok};
+  });
+  const grouped={};
+  all.forEach(r=>{ (grouped[r.jing]=grouped[r.jing]||[]).push(r); });
+  el('v-infer').innerHTML = '<div class="map-head"><div><h2>症状推演</h2><p>把《伤寒论》的六经辨证做成一个可操作的推演过程：先按症状定位六经，再由条文给出证型、病机与方剂方向。</p></div></div>'
+    + '<div class="infer-grid">'
+    + '<div class="card" style="padding:18px 20px">'+inferPanel(false)+'</div>'
+    + '<div>'
+      + '<div class="sec-h"><h3>辨证规则一览</h3><span class="hint">命中当前所选症状的规则会高亮</span></div>'
+      + '<div class="two">'
+      + D.jing.map(j=>'<div class="card panel"><h4 style="color:'+j.color+'">'+esc(j.name)+'</h4>'
+          + (grouped[j.id]||[]).map(r=>'<div class="kv" style="align-items:flex-start"><b style="width:auto;min-width:96px;color:'+(r.ok?j.color:'var(--ink4)')+'">'+(r.ok?'● ':'')+esc(r.name)+'</b>'
+            + '<span style="flex:1">'+r.all.map(a=>esc(D.symptoms[a]?D.symptoms[a][0]:a)).join(' ＋ ')
+            + '<br><span style="color:var(--ink4);font-size:12px">'+esc(r.mech)+'</span></span></div>').join('')
+        + '</div>').join('')
+      + '</div>'
+    + '</div></div>';
+  bindInfer(el('v-infer'));
+}
+
+/* ── 方剂 ─────────────────────────── */
+function renderFx(){
+  const groups=[...new Set(D.fx.map(f=>f.lei))];
+  let list=D.fx;
+  if(S.fxQuery) list=list.filter(f=>f.name.includes(S.fxQuery)||f.comp.some(c=>c[0].includes(S.fxQuery))||f.zhu.includes(S.fxQuery));
+  if(S.fxGroup!=='all') list=list.filter(f=>f.lei===S.fxGroup);
+  el('v-fx').innerHTML = '<div class="map-head"><div><h2>方剂库</h2><p>方剂组成依《伤寒论》原方，功用主治为学习提要。点击任一方可查看其所属经病与相关条文。</p></div></div>'
+    + '<div class="search-bar"><input id="fxQ" placeholder="搜索方名、药物或主治…" value="'+esc(S.fxQuery)+'"></div>'
+    + '<div class="chip-row">'+['all'].concat(groups).map(g=>'<button class="chip'+(S.fxGroup===g?' on':'')+'" data-g="'+esc(g)+'">'+(g==='all'?'全部':esc(g))+'</button>').join('')+'</div>'
+    + '<div class="grid2" id="fxList">'+list.map(f=>fxCard(f)).join('')+'</div>'
+    + (list.length?'':'<div class="empty">没有匹配的方剂</div>');
+  el('fxQ').oninput=e=>{S.fxQuery=e.target.value; renderFx();};
+  el('v-fx').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{S.fxGroup=b.dataset.g; renderFx();});
+}
+
+/* ── 条文 ─────────────────────────── */
+function renderCl(){
+  const groups=[['all','全部'],['taiyang','太阳'],['yangming','阳明'],['shaoyang','少阳'],['taiyin','太阴'],['shaoyin','少阴'],['jueyin','厥阴'],['huoluan','霍乱'],['laofu','差后劳复']];
+  let list=D.clauses;
+  if(S.clFilter!=='all') list=list.filter(c=>c.jing===S.clFilter);
+  if(S.clQuery){
+    const q=S.clQuery;
+    list=list.filter(c=>c.orig.includes(q)||(c.formulas||[]).some(f=>(f.name||'').includes(q))||(D.notes[c.n]&&(D.notes[c.n].plain.includes(q)||D.notes[c.n].point.includes(q)||D.notes[c.n].tags.some(t=>t.includes(q)))));
+  }
+  const hl=t=>S.clQuery?t.split(S.clQuery).join('<mark>'+esc(S.clQuery)+'</mark>'):esc(t);
+  el('v-cl').innerHTML = '<div class="map-head"><div><h2>条文索引</h2><p>宋本《伤寒论》398 条全文。标有「精读」的条文附有白话注解、病机与读条要点。</p></div></div>'
+    + '<div class="search-bar"><input id="clQ" placeholder="检索条文、方名或注解关键词…" value="'+esc(S.clQuery)+'"></div>'
+    + '<div class="chip-row">'+groups.map(g=>'<button class="chip'+(S.clFilter===g[0]?' on':'')+'" data-g="'+g[0]+'">'+g[1]+'</button>').join('')+'</div>'
+    + '<div style="font-size:12.5px;color:var(--ink3);margin-bottom:10px">共 '+list.length+' 条</div>'
+    + list.map(c=>'<div class="list-cl"><div class="top"><b>第 '+c.n+' 条</b><em>'+esc(c.part)+'</em>'
+        + (D.notes[c.n]?'<span class="has">● 精读</span>':'')
+        + '</div><div class="tx">'+hl(c.orig)+'</div>'
+        + (c.formulas&&c.formulas.length?'<div style="margin-top:6px;font-size:12.5px;color:var(--ink4)">附方：'+hl(c.formulas.map(f=>f.name).filter(Boolean).join('、'))+'</div>':'')
+        + '</div>').join('');
+  el('clQ').oninput=e=>{S.clQuery=e.target.value; renderCl();};
+  el('v-cl').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{S.clFilter=b.dataset.g; renderCl();});
+}
+
+/* ── 条文卡交互 ───────────────────── */
+function bindClauseCards(root){
+  root.querySelectorAll('.cl-h').forEach(h=>{
+    h.onclick=()=>{ const c=h.parentElement; c.classList.toggle('open'); };
+  });
+  root.querySelectorAll('[data-read]').forEach(b=>{
+    b.onclick=e=>{ e.stopPropagation(); const n=+b.dataset.read;
+      S.read.has(n)?S.read.delete(n):S.read.add(n); save(); render(); };
+  });
+  root.querySelectorAll('[data-fx]').forEach(b=>{
+    b.onclick=e=>{ e.stopPropagation(); if(b.dataset.fx) openFx(b.dataset.fx); };
+  });
+  root.querySelectorAll('[data-note]').forEach(b=>{
+    b.onclick=e=>{ e.stopPropagation(); const n=+b.dataset.note; const t=D.notes[n];
+      navigator.clipboard&&navigator.clipboard.writeText('【第'+n+'条】'+t.plain+'\n（'+t.point+'）');
+      b.textContent='已复制'; setTimeout(()=>b.textContent='复制白话',1200); };
+  });
+  root.querySelectorAll('[data-open-cl]').forEach(b=>{
+    b.onclick=e=>{ e.stopPropagation(); openClause(+b.dataset.openCl); };
+  });
+}
+
+/* ── 弹窗 ─────────────────────────── */
+function closeModal(){ el('mask').classList.remove('on'); }
+el('mask').onclick=e=>{ if(e.target===el('mask')) closeModal(); };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+function openClause(n){
+  const c=CLAUSE_BY_N[n]; if(!c) return;
+  const note=D.notes[n];
+  const j=JING_BY_ID[c.jing];
+  const fx=(c.formulas||[]).filter(f=>f.name);
+  el('modal').innerHTML = '<button class="x" onclick="closeModal()">×</button>'
+    + '<h3>第 '+n+' 条</h3><div class="meta">'+esc(j?j.name+'病':'')+'　'+esc(c.part)+'</div>'
+    + '<div style="font-family:var(--serif);font-size:16.5px;line-height:2;margin-bottom:6px">'+esc(c.orig)+'</div>'
+    + (note?'<div class="plain" style="--jc:'+(j?j.color:'var(--cinnabar)')+'">'+esc(note.plain)+'</div>'
+      + '<div class="sub"><b>病机</b>'+esc(note.mech)+'</div><div class="sub"><b>读条要点</b>'+esc(note.point)+'</div>'
+      + '<div class="cl-tags">'+note.tags.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')
+    + (fx.length?'<div class="rule"></div><div class="sec-h"><h3>附方</h3></div>'
+      + fx.map(f=>{ const F=FX_BY_NAME[f.name];
+          return '<div class="fx" style="--jc:'+(j?j.color:'var(--cinnabar)')+'"><div class="fx-h"><b>'+esc(f.name)+'</b></div>'
+            +'<div class="comp">'+esc(f.raw)+'</div>'
+            +(F?'<dl><dt>功　用</dt><dd>'+esc(F.gong)+'</dd><dt>主　治</dt><dd>'+esc(F.zhu)+'</dd></dl>':'')
+            +'</div>'; }).join(''):'')
+    + '<div class="cl-actions" style="margin-top:16px"><button class="mini" onclick="closeModal()">关闭</button></div>';
+  el('mask').classList.add('on');
+}
+function openFx(name){
+  const f=FX_BY_NAME[name];
+  if(!f){ openClause((D.clauses.find(c=>(c.formulas||[]).some(x=>x.name===name))||{}).n||1); return; }
+  const rel=D.clauses.filter(c=>(c.formulas||[]).some(x=>x.name===name));
+  const js=[...new Set(rel.map(c=>c.jing))].map(id=>JING_BY_ID[id]);
+  el('modal').innerHTML = '<button class="x" onclick="closeModal()">×</button>'
+    + '<h3>'+esc(f.name)+'</h3><div class="meta">'+esc(f.lei)+'　'+(js.length?js.map(j=>j.name+'病').join('／'):'')+'</div>'
+    + '<div class="comp" style="font-size:14px;line-height:2">'+f.comp.map(c=>'<em>'+esc(c[0])+'</em>'+(c[1]?'<i> '+esc(c[1])+'</i>':'')).join('　')+'</div>'
+    + '<div class="rule"></div><dl><dt>功　用</dt><dd style="font-size:14.5px">'+esc(f.gong)+'</dd>'
+      + '<dt>主　治</dt><dd style="font-size:14.5px">'+esc(f.zhu)+'</dd>'
+      + '<dt>用方要点</dt><dd style="font-size:14.5px">'+esc(f.yao)+'</dd></dl>'
+    + (rel.length?'<div class="rule"></div><div class="sec-h"><h3>相关条文</h3></div>'
+      + rel.map(c=>'<div class="list-cl" style="cursor:pointer" onclick="closeModal();openClause('+c.n+')"><div class="top"><b>第 '+c.n+' 条</b><em>'+esc(c.part)+'</em></div><div class="tx">'+esc(c.orig.slice(0,90))+(c.orig.length>90?'…':'')+'</div></div>').join(''):'')
+    + '<div class="cl-actions" style="margin-top:16px"><button class="mini" onclick="closeModal()">关闭</button></div>';
+  el('mask').classList.add('on');
+}
+function closeModal(){ el('mask').classList.remove('on'); }
+
+/* ── 进度 ─────────────────────────── */
+function updateProgress(){
+  const total=D.notes?Object.keys(D.notes).length:0;
+  const done=S.read.size;
+  el('progTxt').textContent = done+' / '+total;
+  const c=2*Math.PI*15;
+  el('ringFg').setAttribute('stroke-dasharray',(total?done/total*c:0)+' '+c);
+}
+
+/* ── 渲染入口 ─────────────────────── */
+function render(){
+  if(S.view==='map') renderMap();
+  if(S.view==='jing') renderJing();
+  if(S.view==='infer') renderInfer();
+  if(S.view==='fx') renderFx();
+  if(S.view==='cl') renderCl();
+  updateProgress();
+}
+setTheme(localStorage.getItem('shl_theme')||'day');
+
+</script>
+</body>
+</html>
